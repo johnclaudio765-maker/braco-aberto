@@ -25,6 +25,7 @@ function publicModule(module, part) {
     partTitle: part.title,
     title: module.title,
     tagline: module.tagline,
+    reference: module.reference ?? null,
     minutes: module.minutes,
     image: module.image,
     imageAlt: module.imageAlt,

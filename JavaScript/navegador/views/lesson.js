@@ -20,6 +20,7 @@ export function renderModule(moduleId) {
         <p class="kicker">Parte ${part.id} · <span>${esc(part.title)}</span></p>
         <h1>${esc(module.title)}</h1>
         <p class="module-head__tag">${esc(module.tagline)}</p>
+        ${module.reference ? `<p class="section__badge"><span class="tag">${esc(module.reference)}</span></p>` : ''}
         <div class="module-head__meta">
           <span>${module.minutes} min de estudo</span>
           <span>${module.exercises.length} exercícios</span>
@@ -58,7 +59,7 @@ export function renderModule(moduleId) {
         <div class="exam__band">
           <div>
             <h2>Prova do módulo ${esc(module.id)}</h2>
-            <p>Dez questões sobre todo o conteúdo. Acertando ${module.exam.passScore} ou mais, o módulo seguinte é liberado.</p>
+            <p>${module.exam.total} questões sobre todo o conteúdo. Acertando ${module.exam.passScore} ou mais, o módulo seguinte é liberado.</p>
           </div>
           ${record?.passed
             ? `<a class="btn btn--ghost" href="#/m/${module.id}/prova">Refazer a prova (${record.examScore}/${record.examTotal})</a>`
@@ -80,19 +81,35 @@ export function renderModule(moduleId) {
   setTopbar(`${module.id} · ${module.title}`);
 }
 
+// O currículo marca termos técnicos e cifras com **negrito**; o texto é
+// escapado antes, então só os marcadores viram <strong>.
+function rich(text) {
+  return esc(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+}
+
 function buildSection(section) {
   const block = document.createElement('section');
   block.className = 'section';
+  if (section.badge) {
+    const badge = document.createElement('p');
+    badge.className = 'section__badge';
+    badge.innerHTML = `<span class="tag">${esc(section.badge)}</span>`;
+    block.append(badge);
+  }
   block.append(Object.assign(document.createElement('h2'), { textContent: section.h }));
 
   for (const paragraph of section.p ?? []) {
-    block.append(Object.assign(document.createElement('p'), { textContent: paragraph }));
+    const p = document.createElement('p');
+    p.innerHTML = rich(paragraph);
+    block.append(p);
   }
 
   if (section.list?.length) {
     const list = document.createElement('ul');
     for (const item of section.list) {
-      list.append(Object.assign(document.createElement('li'), { textContent: item }));
+      const li = document.createElement('li');
+      li.innerHTML = rich(item);
+      list.append(li);
     }
     block.append(list);
   }

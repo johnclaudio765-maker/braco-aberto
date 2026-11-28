@@ -1,0 +1,176 @@
+// Módulo 1 — Fundamentos do som, anatomia e notação musical
+// Base teórica: capítulos I e II da 5ª edição de "Teoria da Música" (Bohumil Med).
+
+export default {
+  id: '1',
+  part: 1,
+  title: 'Os Fundamentos do Som, Anatomia e Notação Musical',
+  tagline: 'Fenômenos acústicos elementares, postura ergonômica e leitura inicial na Clave de Sol e no braço.',
+  reference: 'Capítulos I e II · Bohumil Med',
+  minutes: 45,
+  image: '/images/m-1.1.jpg',
+  imageAlt: 'Mãos afinando um violão acústico pela cabeça do instrumento',
+  goals: [
+    'Explicar os quatro elementos constitutivos da música e as quatro propriedades do som',
+    'Ler notas na Clave de Sol, incluindo linhas e espaços suplementares',
+    'Sentar e posicionar as duas mãos com a ergonomia do violão clássico ou popular',
+    'Localizar as notas naturais entre as casas 0 e 3 do braço',
+  ],
+  sections: [
+    {
+      h: 'Fundamentação Teórica (Bohumil Med)',
+      badge: 'Capítulos I e II',
+      p: [
+        'Antes de tocar a primeira nota, o curso fixa o vocabulário com que todo o restante será descrito: o que é som musical, como ele se escreve e como o violão se encaixa nessa escrita.',
+      ],
+      list: [
+        '**Definição de música** e seus **quatro elementos constitutivos**: **melodia**, **harmonia**, **contraponto** e **ritmo**.',
+        'As **quatro propriedades do som**: **altura** (frequência, em Hz), **duração**, **intensidade** (amplitude, ligada à dinâmica) e **timbre** (harmônicos secundários que distinguem as fontes sonoras).',
+        '**Grafia musical**: a **pauta** (pentagrama) de cinco linhas e quatro espaços, com **linhas e espaços suplementares** superiores e inferiores para as notas que saem dela.',
+        '**Claves e transposição de oitava**: estudo da **Clave de Sol** e da convenção do violão, que **soa uma oitava abaixo do escrito**.',
+        '**Notas naturais e cifras**: a relação entre **Dó, Ré, Mi, Fá, Sol, Lá, Si** e o sistema **C, D, E, F, G, A, B**.',
+      ],
+      visual: {
+        type: 'fretboard',
+        caption: 'As seis cordas soltas na afinação padrão: E2, A2, D3, G3, B3 e E4.',
+        marks: [
+          { string: 6, fret: 0, label: 'E' },
+          { string: 5, fret: 0, label: 'A' },
+          { string: 4, fret: 0, label: 'D' },
+          { string: 3, fret: 0, label: 'G' },
+          { string: 2, fret: 0, label: 'B' },
+          { string: 1, fret: 0, label: 'E' },
+        ],
+      },
+    },
+    {
+      h: 'Prática Aplicada no Violão',
+      badge: 'Aplicação no instrumento',
+      p: [
+        'A teoria ganha corpo no instrumento: postura, mecânica das mãos, afinação e os primeiros pontos do braço.',
+      ],
+      list: [
+        '**Ergonomia e postura**: posição **clássica** (violão na perna esquerda, pé apoiado) versus **popular** (perna direita cruzada), coluna alinhada e **apoio do antebraço direito** na curva do corpo.',
+        '**Mecânica das mãos**: **polegar esquerdo vertical** atrás do braço, sem força excessiva; mão direita com os dedos **P, I, M, A** e os toques **com apoio** (*apoyando*) e **sem apoio** (*tirando*).',
+        '**Afinação padrão e 1ª posição**: memorização das cordas soltas **E2, A2, D3, G3, B3, E4** e leitura direta na Clave de Sol entre as casas **0 e 3**.',
+      ],
+    },
+  ],
+  guitar: {
+    focus: [
+      { string: 6, fret: 0, label: 'E2' },
+      { string: 5, fret: 0, label: 'A2' },
+      { string: 4, fret: 0, label: 'D3' },
+      { string: 3, fret: 0, label: 'G3' },
+      { string: 2, fret: 0, label: 'B3' },
+      { string: 1, fret: 0, label: 'E4' },
+    ],
+    practice: [
+      'Toque uma corda solta de cada vez, dizendo em voz alta o nome e a oitava (E2, A2, D3, G3, B3, E4).',
+      'Faça P–I–M–A em cada corda, primeiro com apoio e depois sem apoio, mantendo a mão direita relaxada.',
+      'Leia o Dó ao Si na 1ª posição: 5ª corda casa 3 (Dó), 4ª solta (Ré), 4ª casa 2 (Mi), 4ª casa 3 (Fá), 3ª solta (Sol), 2ª solta (Si).',
+    ],
+  },
+  exercises: [
+    {
+      id: '1-a',
+      type: 'quiz',
+      prompt: 'Quais são as quatro propriedades do som?',
+      options: [
+        'Altura, duração, intensidade e timbre',
+        'Melodia, harmonia, contraponto e ritmo',
+        'Pauta, clave, figura e pausa',
+        'Sustenido, bemol, bequadro e oitava',
+      ],
+      answer: 0,
+      explain: 'As propriedades físicas do som são altura, duração, intensidade e timbre. Melodia, harmonia, contraponto e ritmo são os elementos constitutivos da música.',
+    },
+    {
+      id: '1-b',
+      type: 'input',
+      prompt: 'Qual é a cifra correspondente à nota Dó?',
+      placeholder: 'Ex.: D',
+      answer: 'C',
+      accept: ['dó', 'do'],
+      explain: 'A cifra de Dó é C. A sequência completa é C, D, E, F, G, A, B.',
+    },
+    {
+      id: '1-c',
+      type: 'fret',
+      prompt: 'Clique na casa 3 da 5ª corda — o Dó da 1ª posição.',
+      targets: [{ string: 5, fret: 3 }],
+      hint: 'A 5ª corda solta é o Lá: conte Lá, Lá#, Si, Dó.',
+      explain: 'A 5ª corda solta (Lá) mais três semitons chega ao Dó. Essa é a nota mais grave do Dó na 1ª posição.',
+    },
+  ],
+  exam: [
+    {
+      id: '1-e1',
+      type: 'quiz',
+      prompt: 'Quais são os quatro elementos constitutivos da música?',
+      options: [
+        'Altura, duração, intensidade e timbre',
+        'Melodia, harmonia, contraponto e ritmo',
+        'Clave, pauta, figura e pausa',
+        'Tônica, dominante, subdominante e sensível',
+      ],
+      answer: 1,
+      explain: 'Bohumil Med organiza a música em melodia, harmonia, contraponto e ritmo.',
+    },
+    {
+      id: '1-e2',
+      type: 'quiz',
+      prompt: 'O timbre de um som está relacionado a:',
+      options: [
+        'Sua frequência em hertz',
+        'Seu tempo de duração',
+        'Seus harmônicos secundários',
+        'Sua posição na pauta',
+      ],
+      answer: 2,
+      explain: 'O timbre é o que diferencia uma mesma nota tocada no violão, no piano ou na flauta: o conjunto de harmônicos que acompanha o som fundamental.',
+    },
+    {
+      id: '1-e3',
+      type: 'quiz',
+      prompt: 'Na Clave de Sol, a nota Sol se escreve:',
+      options: ['Na 1ª linha', 'Na 2ª linha', 'No 3º espaço', 'Na 1ª linha suplementar'],
+      answer: 1,
+      explain: 'A Clave de Sol fixa o Sol na 2ª linha do pentagrama.',
+    },
+    {
+      id: '1-e4',
+      type: 'quiz',
+      prompt: 'A partitura de violão é escrita uma oitava acima do som real porque o instrumento:',
+      options: [
+        'Soa uma oitava abaixo do escrito',
+        'Soa uma oitava acima do escrito',
+        'Só usa notas graves',
+        'Não usa claves',
+      ],
+      answer: 0,
+      explain: 'O violão é um instrumento transpositor de oitava: lê-se na Clave de Sol, mas o som emitido é uma oitava abaixo.',
+    },
+    {
+      id: '1-e5',
+      type: 'quiz',
+      prompt: 'A 5ª corda solta do violão é:',
+      options: ['Mi', 'Lá', 'Ré', 'Sol'],
+      answer: 1,
+      explain: 'Na afinação padrão as cordas soltas são E2, A2, D3, G3, B3 e E4 — a 5ª é o Lá.',
+    },
+    {
+      id: '1-e6',
+      type: 'quiz',
+      prompt: 'O toque "tirando" na mão direita acontece quando o dedo:',
+      options: [
+        'Para na corda seguinte após feri-la',
+        'Fere a corda sem apoiar na corda vizinha',
+        'Usa apenas a unha',
+        'Toca duas cordas ao mesmo tempo',
+      ],
+      answer: 1,
+      explain: '"Tirando" é o toque sem apoio: o dedo fere a corda e segue livre, sem parar na corda seguinte. Com apoio (apoyando), ele para na corda vizinha.',
+    },
+  ],
+};

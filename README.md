@@ -1,8 +1,9 @@
 # Braço Aberto — teoria musical aplicada ao violão
 
-Site de estudo com 26 módulos, um violão interativo que toca de verdade, exercícios de
-fixação, uma prova de 10 questões por módulo e liberação em cadeia (só abre o próximo
-módulo quem for aprovado no anterior). Tem cadastro com banco de dados e login.
+Curso completo de teoria musical aplicada ao violão, do zero ao avançado, em 6 módulos
+baseados na 5ª edição de "Teoria da Música" (Bohumil Med): um violão interativo que toca
+de verdade, exercícios de fixação, uma prova por módulo e liberação em cadeia (só abre o
+próximo módulo quem for aprovado no anterior). Tem cadastro com banco de dados e login.
 
 Este arquivo explica **o que existe**, **onde mexer** e **como consertar** cada parte.
 
@@ -319,7 +320,7 @@ Três detalhes do modo nuvem:
 
 ## 7. O que já foi feito (histórico curto)
 
-- 26 módulos com teoria, violão interativo, 4 exercícios e prova de 10 questões (260 questões).
+- 6 módulos com blocos de teoria (Bohumil Med) e prática no violão, 3 exercícios e prova de 6 questões (36 questões).
 - Bloqueio progressivo validado no servidor; nenhuma resposta certa vai para o navegador.
 - Cadastro (nome, instrumento, igreja, e-mail, senha), login, logout e banco SQL.
 - CSS único em bege, vermelho e prata, barra de progresso e imagens geradas para cada módulo.

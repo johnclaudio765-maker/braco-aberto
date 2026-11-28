@@ -49,7 +49,7 @@ export function ensureShell() {
         </header>
         <main id="conteudo" tabindex="-1"></main>
         <footer class="site-foot">
-          <p>Braço Aberto · teoria musical aplicada ao violão · 4 níveis, 26 módulos e 260 questões de prova.</p>
+          <p>Braço Aberto · teoria musical aplicada ao violão · 4 níveis, 6 módulos e 36 questões de prova.</p>
         </footer>
       </div>
     </div>`;

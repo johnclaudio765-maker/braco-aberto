@@ -6,8 +6,9 @@ export function renderHome() {
   const totals = state.curriculum.totals;
   const next = nextModule();
   const practice = next ? state.progress[next.id] : null;
+  const first = state.curriculum.parts[0]?.modules[0] ?? null;
 
-  let actionLabel = 'Começar pelo módulo 1.1';
+  let actionLabel = 'Começar pelo primeiro módulo';
   if (next) {
     if (isPassed(next.id)) actionLabel = 'Revisar a trilha';
     else if (practice?.practiceCorrect > 0) actionLabel = `Continuar no módulo ${next.id}`;
@@ -15,16 +16,17 @@ export function renderHome() {
   }
 
   const closing = done === 0
-    ? 'Nenhum módulo concluído ainda. Comece pelo 1.1: a prova libera o seguinte.'
+    ? `Nenhum módulo concluído ainda. Comece pelo módulo ${first?.id ?? ''}: a prova libera o seguinte.`
     : `${done} de ${total} provas aprovadas. ${done === total ? 'Trilha completa — parabéns.' : `O próximo módulo aberto é o ${next?.id ?? ''}.`}`;
 
   document.getElementById('conteudo').innerHTML = `
     <section class="home-hero">
-      <h1>Teoria musical que se vê <em>no braço</em></h1>
+      <h1>Curso Completo de Teoria Musical e Violão: <em>Do Zero ao Avançado</em></h1>
       <p class="home-hero__lede">
-        Quatro níveis, ${totals.modules} módulos e ${totals.examQuestions} questões de prova.
-        Cada módulo traz uma imagem para fixar a ideia, um violão que toca de verdade,
-        exercícios de fixação e uma prova de 10 questões — só passando nela o próximo módulo abre.
+        Metodologia estruturada com base na 5ª edição de <em>Teoria da Música</em> (Bohumil Med),
+        unindo rigor teórico à prática progressiva no instrumento. São ${totals.modules} módulos,
+        ${totals.exercises} exercícios e ${totals.examQuestions} questões de prova — cada módulo
+        separa a fundamentação teórica da prática aplicada no violão, e só a aprovação na prova abre o seguinte.
       </p>
       <div class="home-hero__actions">
         ${next ? `<a class="btn" href="#/m/${next.id}">${actionLabel}</a>` : ''}

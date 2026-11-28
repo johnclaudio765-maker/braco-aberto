@@ -1,0 +1,167 @@
+// Módulo 3 — Tons, semitons, escalas diatônicas e armaduras
+// Base teórica: capítulos VI, VII e VIII da 5ª edição de "Teoria da Música" (Bohumil Med).
+
+export default {
+  id: '3',
+  part: 2,
+  title: 'Tons, Semitons, Escalas Diatônicas e Armaduras',
+  tagline: 'O sistema temperado, a construção das escalas maiores, o ciclo das quintas e o mapa completo do braço.',
+  reference: 'Capítulos VI, VII e VIII · Bohumil Med',
+  minutes: 55,
+  image: '/images/m-1.2.jpg',
+  imageAlt: 'Casas do braço do violão iluminadas em sequência cromática',
+  goals: [
+    'Distinguir semitom diatônico de semitom cromático e usar os acidentes corretamente',
+    'Construir qualquer escala maior pela estrutura T–T–ST–T–T–T–ST',
+    'Identificar tonalidades e armaduras pelo ciclo das quintas',
+    'Mapear as 12 notas cromáticas no braço e tocar escalas em 1 e 2 oitavas',
+  ],
+  sections: [
+    {
+      h: 'Fundamentação Teórica (Bohumil Med)',
+      badge: 'Capítulos VI, VII e VIII',
+      p: [
+        'Aqui a altura deixa de ser nota isolada e passa a ser distância medida: tom, semitom, acidente e escala. É a base de toda a tonalidade que virá depois.',
+      ],
+      list: [
+        '**Semitom e tom**: a diferença entre **semitom diatônico** (notas de nomes diferentes) e **semitom cromático** (notas de mesmo nome).',
+        '**Sinais de alteração (acidentes)**: **sustenido (#)**, **bemol (b)**, **dobrado-sustenido (x)**, **dobrado-bemol (bb)** e **bequadro (♮)**; acidentes **fixos**, **ocorrentes** e **de precaução**.',
+        '**Enarmonia**: notas de grafias diferentes com a mesma frequência no sistema temperado.',
+        '**Escala diatônica maior**: a estrutura fixa **T – T – ST – T – T – T – ST** e a função dos sete graus (**tônica**, **supertônica**, **mediante**, **subdominante**, **dominante**, **superdominante** e **sensível**).',
+        '**Ciclo das quintas e armaduras de clave**: a ordem dos sustenidos e bemóis e a identificação rápida das tonalidades.',
+      ],
+      visual: {
+        type: 'fretboard',
+        caption: 'Uma casa = um semitom: a escala cromática na 6ª corda até a 12ª casa.',
+        marks: [
+          { string: 6, fret: 0, label: 'E' },
+          { string: 6, fret: 2, label: 'F#' },
+          { string: 6, fret: 4, label: 'G#' },
+          { string: 6, fret: 5, label: 'A' },
+          { string: 6, fret: 7, label: 'B' },
+          { string: 6, fret: 9, label: 'C#' },
+          { string: 6, fret: 12, label: 'E' },
+        ],
+      },
+    },
+    {
+      h: 'Prática Aplicada no Violão',
+      badge: 'Aplicação no instrumento',
+      p: [
+        'O braço é um mapa cromático pronto: cada casa é um semitom. A escala maior deixa de ser abstração e vira desenho na mão.',
+      ],
+      list: [
+        '**Sistema temperado no braço**: mapeamento das **12 notas** da escala cromática nas **6 cordas** até a **12ª casa** (**1 casa = 1 semitom**).',
+        '**Digitação de escalas maiores**: execução em **1 e 2 oitavas** com padrões fechados (transponíveis) e alternância **I–M** na mão direita.',
+        '**Biomecânica da pestana**: acordes móveis derivados dos moldes de **E** e **A** (**F, Bm, F#m, Bb**) usando o peso do braço e a rotação lateral do indicador.',
+      ],
+    },
+  ],
+  guitar: {
+    focus: [
+      { string: 6, fret: 3, label: 'G' },
+      { string: 5, fret: 2, label: 'B' },
+      { string: 4, fret: 0, label: 'D' },
+      { string: 3, fret: 0, label: 'G' },
+      { string: 2, fret: 0, label: 'B' },
+      { string: 1, fret: 3, label: 'G' },
+    ],
+    practice: [
+      'Diga as 12 notas da 6ª corda casa por casa, da solta à 12ª, sem olhar o braço.',
+      'Toque a escala de Sol maior em duas oitavas, uma nota por vez, alternando I e M na mão direita.',
+      'Monte F e Bm com pestana e ajuste a pressão até nenhuma corda trastejar, usando o peso do braço.',
+    ],
+  },
+  exercises: [
+    {
+      id: '3-a',
+      type: 'quiz',
+      prompt: 'A estrutura de intervalos da escala maior é:',
+      options: [
+        'T – ST – T – T – ST – T – T',
+        'T – T – ST – T – T – T – ST',
+        'ST – T – T – T – ST – T – T',
+        'T – T – T – ST – T – T – ST',
+      ],
+      answer: 1,
+      explain: 'A escala diatônica maior segue tom, tom, semitom, tom, tom, tom, semitom.',
+    },
+    {
+      id: '3-b',
+      type: 'input',
+      prompt: 'Quantos sustenidos tem a armadura de Ré maior?',
+      placeholder: 'Ex.: 3',
+      answer: '2',
+      accept: ['dois', 'f# e c#', 'fá# e dó#'],
+      explain: 'Ré maior tem dois sustenidos: Fá# e Dó#, na ordem do ciclo das quintas.',
+    },
+    {
+      id: '3-c',
+      type: 'fret',
+      prompt: 'Clique na casa 5 da 6ª corda — o Lá grave.',
+      targets: [{ string: 6, fret: 5 }],
+      hint: 'A 6ª corda solta é o Mi: conte cinco semitons.',
+      explain: 'Mi + 5 semitons = Lá. A casa 5 da 6ª corda é a mesma nota da 5ª corda solta, uma oitava acima do bordão.',
+    },
+  ],
+  exam: [
+    {
+      id: '3-e1',
+      type: 'quiz',
+      prompt: 'O semitom cromático ocorre entre notas:',
+      options: [
+        'De nomes diferentes, como Mi–Fá',
+        'De mesmo nome, como Dó–Dó#',
+        'De mesma altura',
+        'Separadas por um tom',
+      ],
+      answer: 1,
+      explain: 'Semitom cromático é o que separa duas notas de mesmo nome (Dó–Dó#); o diatônico separa nomes diferentes (Mi–Fá).',
+    },
+    {
+      id: '3-e2',
+      type: 'quiz',
+      prompt: 'O sétimo grau da escala maior, a um semitom da tônica, chama-se:',
+      options: ['Dominante', 'Mediante', 'Sensível', 'Supertônica'],
+      answer: 2,
+      explain: 'O VII grau da escala maior é a sensível — atrai a resolução para a tônica.',
+    },
+    {
+      id: '3-e3',
+      type: 'quiz',
+      prompt: 'Duas notas com grafias diferentes e mesma frequência são:',
+      options: ['Enarmônicas', 'Homônimas', 'Relativas', 'Antônimas'],
+      answer: 0,
+      explain: 'Fá# e Solb, por exemplo, são enarmônicos: mesmo som, grafias diferentes no sistema temperado.',
+    },
+    {
+      id: '3-e4',
+      type: 'quiz',
+      prompt: 'No ciclo das quintas, depois de Dó maior vem:',
+      options: ['Fá maior', 'Sol maior', 'Ré maior', 'Lá maior'],
+      answer: 1,
+      explain: 'Subindo uma quinta justa a partir de Dó chega-se a Sol, que tem um sustenido (Fá#).',
+    },
+    {
+      id: '3-e5',
+      type: 'quiz',
+      prompt: 'O que significa a casa 12 do braço em relação à corda solta?',
+      options: [
+        'A mesma nota, uma oitava acima',
+        'A quinta justa da corda solta',
+        'A terça maior',
+        'A mesma nota, uma oitava abaixo',
+      ],
+      answer: 0,
+      explain: 'Doze semitons formam uma oitava: a casa 12 repete a nota da corda solta uma oitava acima.',
+    },
+    {
+      id: '3-e6',
+      type: 'quiz',
+      prompt: 'A armadura de clave com três bemóis corresponde a:',
+      options: ['Fá maior', 'Mi bemol maior', 'Lá maior', 'Ré maior'],
+      answer: 1,
+      explain: 'Os bemóis seguem Si, Mi, Lá: três bemóis indicam Mi bemol maior (ou Dó menor, sua relativa).',
+    },
+  ],
+};

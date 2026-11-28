@@ -124,7 +124,7 @@ export function renderAuth(mode = 'login', formError = '', fieldErrors = {}) {
 
       <figure class="auth__media">
         <img src="/images/m-1.1.jpg" alt="Mãos afinando um violão acústico">
-        <figcaption>Teoria que se vê no braço: 26 módulos, violão interativo e uma prova ao fim de cada um.</figcaption>
+        <figcaption>Teoria que se vê no braço: 6 módulos, violão interativo e uma prova ao fim de cada um.</figcaption>
       </figure>
     </div>`;
 
