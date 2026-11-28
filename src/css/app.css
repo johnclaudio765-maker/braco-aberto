@@ -566,6 +566,45 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 
 .rail__user-link { display: inline-block; margin-top: 10px; font-size: 0.78rem; color: var(--leaf); }
 
+/* -------------------------------------------------------- painel /admin */
+
+.admin-page { max-width: 1280px; margin: 0 auto; padding: 32px 24px 64px; }
+.admin-page__top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
+.admin-page__top h1 { font-size: clamp(1.6rem, 3vw, 2rem); }
+.admin-page__sub { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+.admin-page__sub code { font-family: var(--mono); font-size: 0.78rem; }
+.admin-page__tools { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.admin-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line-soft); margin-bottom: 18px; }
+.admin-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; color: var(--muted); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.admin-tab span { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); margin-left: 4px; }
+.admin-tab:hover { color: var(--text); }
+.admin-tab.is-active { color: var(--leaf); border-bottom-color: var(--leaf); }
+
+.admin__note { color: var(--dim); font-size: 0.78rem; }
+.admin-flash { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--leaf); border-radius: 8px; background: var(--surface); font-size: 0.85rem; }
+.admin__new { margin-bottom: 16px; padding: 16px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.admin__form p { font-size: 0.85rem; color: var(--muted); }
+.admin__form .form-error, .admin-gate .form-error { color: var(--wrong); font-size: 0.85rem; }
+
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-soft); font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+.tag--ok { border-color: #2F5B3E; color: var(--leaf); }
+
+.admin-gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.admin-gate__card { width: min(420px, 100%); display: grid; gap: 10px; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.admin-gate__card h1 { font-size: 1.5rem; }
+.admin-gate__lede { color: var(--muted); font-size: 0.88rem; }
+.admin-gate__lede code { font-family: var(--mono); font-size: 0.8rem; }
+.admin-gate__field { font-size: 0.8rem; color: var(--muted); }
+.admin-gate__back { font-size: 0.85rem; margin-top: 4px; }
+
+.rail__user-link { display: inline-block; margin-top: 10px; font-size: 0.78rem; color: var(--leaf); }
+
+@media (max-width: 760px) {
+  .admin-page { padding: 20px 14px 48px; }
+  .admin-page__tools .btn, .admin-page__tools .chip { flex: 1 1 46%; text-align: center; }
+}
+
 /* ------------------------------------------------------- telas menores */
 
 /* Notebook pequeno: a barra lateral encolhe para sobrar mais conteúdo. */

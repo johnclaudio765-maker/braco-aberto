@@ -86,3 +86,49 @@ export function sessionUserId(req) {
   const userId = Number(id);
   return Number.isInteger(userId) && userId > 0 ? userId : null;
 }
+
+/* ------------------------------------------------------------------ */
+/* Sessão de administrador (senha + cookie assinado)                   */
+/* ------------------------------------------------------------------ */
+
+// Senha temporária usada enquanto ADMIN_PASSWORD não estiver definida.
+// Trocar é só reiniciar o servidor com a variável de ambiente.
+export const DEFAULT_ADMIN_PASSWORD = 'braco-admin-2026';
+
+const ADMIN_COOKIE = 'braco_admin';
+const ADMIN_HOURS = 8;
+
+function digest(value) {
+  return crypto.createHash('sha256').update(String(value)).digest();
+}
+
+// Compara em tempo constante: o hash iguala os tamanhos antes do timingSafeEqual.
+export function adminPasswordMatches(candidate) {
+  const expected = process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+  return crypto.timingSafeEqual(digest(candidate), digest(expected));
+}
+
+export function createAdminCookie() {
+  const expires = Date.now() + ADMIN_HOURS * 60 * 60 * 1000;
+  const payload = `admin.${expires}`;
+  return `${ADMIN_COOKIE}=${payload}.${sign(payload)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${ADMIN_HOURS * 3600}`;
+}
+
+export function clearAdminCookie() {
+  return `${ADMIN_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`;
+}
+
+// O cookie do painel é independente do login do aluno: quem tem a senha entra,
+// mesmo sem conta no site.
+export function hasAdminSession(req) {
+  const token = parseCookies(req.headers.cookie)[ADMIN_COOKIE];
+  if (!token) return false;
+  const pieces = token.split('.');
+  if (pieces.length !== 3) return false;
+  const [marker, expires, signature] = pieces;
+  if (marker !== 'admin') return false;
+  const expected = sign(`admin.${expires}`);
+  if (signature.length !== expected.length) return false;
+  if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return false;
+  return Number(expires) > Date.now();
+}

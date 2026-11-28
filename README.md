@@ -44,7 +44,7 @@ src/
       lesson.js           ← aula do módulo (texto, imagem, violão)
       exercises.js        ← exercícios de fixação
       exam.js             ← prova e resultado
-      admin.js            ← painel /admin (tabelas, edição, exclusão e CSV)
+      admin.js            ← painel /admin (senha, tabelas, edição e backups)
   servidor/               ← JavaScript que roda NO SERVIDOR (Node)
     index.js              ← rotas da API, login, arquivos estáticos
     db/index.js           ← acesso ao banco SQLite
@@ -160,24 +160,38 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
 
 ### Painel de administração (`/admin`)
 
-Abra `http://127.0.0.1:4173/admin` (ou `#/admin`) **logado com uma conta administradora**.
-A página mostra duas tabelas — **usuários** e **progresso** — com:
-
-- **Editar**: altera nome, igreja, instrumento e e-mail do cadastro.
-- **Excluir**: apaga o cadastro (com todo o progresso) ou uma linha de progresso isolada.
-- **Exportar CSV**: baixa `usuarios.csv` ou `progresso.csv` (separador `;`, com BOM,
-  para abrir direto no Excel em português).
-
-Quem é administrador: a lista de e-mails da variável **`ADMIN_EMAILS`** (separados por
-vírgula). Sem a variável, vale o e-mail padrão definido em `src/servidor/index.js`.
+Abra `http://127.0.0.1:4173/admin` (ou `#/admin`) e digite a **senha do painel**.
+Ela vem da variável **`ADMIN_PASSWORD`**; sem a variável vale a senha temporária
+**`braco-admin-2026`** (constante em `src/servidor/lib/auth.js`, que também avisa no
+terminal quando ela está em uso). Trocar é só reiniciar com a variável:
 
 ```bash
-ADMIN_EMAILS="voce@exemplo.com,outro@exemplo.com" npm start
+ADMIN_PASSWORD="sua-senha-forte" npm start
 ```
 
-As rotas ficam em `src/servidor/index.js` (seção *Administração*) e todas exigem sessão
-válida **e** e-mail na lista; sem isso respondem `401`/`403`. O CSV nunca inclui a senha
-(hash), apenas os campos públicos.
+A sessão do painel é o cookie `braco_admin`, assinado com o mesmo HMAC de
+`data/session.key` que o login normal, e dura 8 horas. Ela é independente da conta
+do aluno: quem tem a senha entra, mesmo sem sessão de aluno.
+
+O painel tem duas abas:
+
+- **Usuários** — ID, nome, e-mail, igreja, instrumento, data de criação e módulos
+  aprovados. Botões: *Editar* (nome, e-mail, igreja, instrumento), *Redefinir senha*
+  (a senha só é gravada, nunca aparece na tela) e *Excluir* (com confirmação, e o
+  progresso da pessoa vai junto).
+- **Progresso** — todas as linhas cruzadas com nome e e-mail do aluno, com o título
+  do módulo. Permite *Editar* acertos, nota e situação na própria tabela, *Excluir*
+  (com confirmação) e *+ Novo registro* (escolhe aluno e módulo).
+
+No topo ficam as exportações: **Exportar JSON** (`users` + `progress` num `.json`),
+**Baixar banco (.sqlite)** — roda `PRAGMA wal_checkpoint(TRUNCATE)` antes de enviar
+`data/braco-aberto.sqlite`, então nada recente fica preso no arquivo `-wal` — e os
+dois **CSV** (separador `;`, com BOM, abrem direto no Excel em português).
+
+As consultas SQL ficam em `src/servidor/db/index.js` e as rotas em
+`src/servidor/index.js` (seção *Administração*). Todas as rotas `/api/admin/*`
+(exceto `session`, `login` e `logout`) respondem `401` sem o cookie de
+administrador, e nenhuma devolve o `password_hash`.
 
 ---
 

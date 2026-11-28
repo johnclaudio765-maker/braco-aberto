@@ -11,7 +11,10 @@ const schemaFile = path.join(__dirname, '..', '..', 'sql', 'schema.sql');
 
 fs.mkdirSync(dataDir, { recursive: true });
 
-export const db = new DatabaseSync(path.join(dataDir, 'braco-aberto.sqlite'));
+// Caminho do arquivo: o painel usa para oferecer o download do banco.
+export const dbPath = path.join(dataDir, 'braco-aberto.sqlite');
+
+export const db = new DatabaseSync(dbPath);
 db.exec('PRAGMA journal_mode = WAL');
 db.exec('PRAGMA foreign_keys = ON');
 db.exec(fs.readFileSync(schemaFile, 'utf8'));
@@ -126,4 +129,43 @@ export function deleteProgress(userId, moduleId) {
   return db
     .prepare('DELETE FROM progress WHERE user_id = ? AND module_id = ?')
     .run(userId, moduleId).changes > 0;
+}
+
+// Uma linha de progresso específica (o painel usa como base para editar).
+export function findProgress(userId, moduleId) {
+  return db
+    .prepare('SELECT * FROM progress WHERE user_id = ? AND module_id = ?')
+    .get(userId, moduleId) ?? null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Administração: senha manual, edição de progresso e backup do banco  */
+/* ------------------------------------------------------------------ */
+
+// Troca a senha de um usuário; o hash chega pronto de lib/auth.js (hashPassword).
+export function setUserPassword(id, passwordHash) {
+  return db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id).changes > 0;
+}
+
+// Grava o progresso como o administrador digitou: sobrescreve a linha inteira,
+// inclusive nota e aprovação (diferente de saveExam, que só melhora o histórico).
+export function saveProgressRecord({ userId, moduleId, practiceCorrect, practiceTotal, examScore, examTotal, passed }) {
+  db.prepare(
+    `INSERT INTO progress (user_id, module_id, practice_correct, practice_total, exam_score, exam_total, passed, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(user_id, module_id) DO UPDATE SET
+       practice_correct = excluded.practice_correct,
+       practice_total   = excluded.practice_total,
+       exam_score       = excluded.exam_score,
+       exam_total       = excluded.exam_total,
+       passed           = excluded.passed,
+       updated_at       = datetime('now')`,
+  ).run(userId, moduleId, practiceCorrect, practiceTotal, examScore, examTotal, passed ? 1 : 0);
+  return findProgress(userId, moduleId);
+}
+
+// PRAGMA wal_checkpoint(TRUNCATE): grava o -wal no arquivo principal e zera o
+// -wal, garantindo que a cópia enviada no download tenha tudo.
+export function checkpointDatabase() {
+  return db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();
 }

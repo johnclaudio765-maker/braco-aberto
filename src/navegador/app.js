@@ -18,6 +18,12 @@ function path() {
 function route() {
   const current = path();
 
+  // O painel tem senha própria: abre sem (e independente de) login de aluno.
+  if (current === 'admin') {
+    renderAdmin();
+    return;
+  }
+
   if (!state.user) return renderAuth(current === 'cadastro' ? 'register' : 'login');
   if (!state.curriculum) return;
 
@@ -33,13 +39,6 @@ function route() {
   if (exam) {
     renderRail(exam[1]);
     renderExam(exam[1]);
-    window.scrollTo({ top: 0 });
-    return;
-  }
-
-  if (current === 'admin') {
-    renderRail(null);
-    renderAdmin();
     window.scrollTo({ top: 0 });
     return;
   }
@@ -67,7 +66,9 @@ async function boot() {
     await loadCurriculum();
     route();
   } catch {
-    renderAuth(path() === 'cadastro' ? 'register' : 'login');
+    // Sem sessão de aluno ainda dá para abrir o painel (ele pede a senha).
+    if (path() === 'admin') route();
+    else renderAuth(path() === 'cadastro' ? 'register' : 'login');
   }
 }
 
