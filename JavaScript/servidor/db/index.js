@@ -43,16 +43,44 @@ if (dbMode === 'local') {
 const clientSpecifier = '@libsql/client';
 let clientPromise = null;
 
+// Erros que significam "não consegui falar com o banco" (e não "o SQL estava
+// errado"): arquivo local sem permissão, pacote do modo local ausente no bundle
+// das Functions, rede/Turso fora do ar.
+const CONNECTION_ERROR =
+  /MODULE_NOT_FOUND|Cannot find|ConnectionFailed|unable to open|SQLITE_CANTOPEN|SQLITE_READONLY|fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|EROFS|ENOENT/i;
+
+// Marca a falha com um código próprio para a API responder 503 com a causa em
+// vez de um 500 genérico. Erros de SQL (constraint, sintaxe) passam intactos.
+export function tagDatabaseError(error) {
+  if (error?.code === 'DATABASE_UNAVAILABLE') return error;
+  if (!CONNECTION_ERROR.test(`${error?.code ?? ''} ${error?.message ?? ''}`)) return error;
+  const wrapped = new Error('Não foi possível conectar ao banco configurado.', { cause: error });
+  wrapped.code = 'DATABASE_UNAVAILABLE';
+  return wrapped;
+}
+
 function getClient() {
   clientPromise ??= (
     url.startsWith('file:') ? import(clientSpecifier) : import('@libsql/client/web')
-  ).then(({ createClient }) => createClient(authToken ? { url, authToken } : { url }));
+  )
+    .then(({ createClient }) => createClient(authToken ? { url, authToken } : { url }))
+    .catch((error) => {
+      clientPromise = null;
+      throw tagDatabaseError(error);
+    });
   return clientPromise;
 }
 
 // Mesma interface de antes (`db.execute`), resolvendo o cliente sob demanda.
 export const db = {
-  execute: (...args) => getClient().then((client) => client.execute(...args)),
+  execute: async (...args) => {
+    try {
+      const client = await getClient();
+      return await client.execute(...args);
+    } catch (error) {
+      throw tagDatabaseError(error);
+    }
+  },
 };
 
 /* ------------------------------------------------------------------ */

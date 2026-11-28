@@ -595,6 +595,7 @@ app.use((req, res) => {
 // sem as variáveis do Turso (e sem uma pasta data/ gravável). Um 500 genérico
 // escondia isso, então o 503 abaixo diz o que conferir.
 function isDatabaseOpenError(error) {
+  if (error?.code === 'DATABASE_UNAVAILABLE') return true;
   const text = `${error?.code ?? ''} ${error?.message ?? ''}`;
   return /SQLITE_|unable to open database file|unable to open connection|ConnectionFailed|EROFS|ENOENT/i.test(text);
 }
