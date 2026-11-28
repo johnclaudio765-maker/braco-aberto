@@ -6,8 +6,8 @@
   "type": "module",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "start": "node src/servidor/index.js",
+    "dev": "node --watch src/servidor/index.js"
   },
   "engines": {
     "node": ">=22.5"

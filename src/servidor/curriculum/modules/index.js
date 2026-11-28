@@ -1,4 +1,5 @@
-// Gerado por scripts/build-modules.mjs — um arquivo por módulo.
+// Lista dos 26 módulos na ordem da trilha. É esta ordem que define qual
+// módulo libera o seguinte (quem faz isso é o arquivo ../index.js).
 import m11 from './1.1.js';
 import m12 from './1.2.js';
 import m13 from './1.3.js';

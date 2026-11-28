@@ -30,15 +30,16 @@ import {
 import { assetVersion, versionedImportMap } from './lib/assets.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const publicDir = path.join(__dirname, '..', 'public');
-const indexFile = path.join(publicDir, 'index.html');
+// src/ é a raiz do site: HTML na raiz, CSS, imagens, código do navegador e do servidor.
+const srcDir = path.join(__dirname, '..');
+const indexFile = path.join(srcDir, 'index.html');
 
 // O HTML sai com a versão atual de CSS, JS e do import map (cache-busting automático).
 function renderShell() {
-  const version = assetVersion(publicDir);
+  const version = assetVersion(srcDir);
   return fs.readFileSync(indexFile, 'utf8')
     .replaceAll('{{v}}', version)
-    .replace('{{importmap}}', versionedImportMap(publicDir, version));
+    .replace('{{importmap}}', versionedImportMap(srcDir, version));
 }
 
 const app = express();
@@ -222,14 +223,15 @@ app.post('/api/exam/submit', requireAuth, (req, res) => {
 /* Arquivos estáticos                                                  */
 /* ------------------------------------------------------------------ */
 
-// Imagens ficam em cache; CSS e JS revalidam pelo ETag. Como as URLs já levam
-// a versão do conteúdo, uma resposta antiga nunca é reaproveitada por engano.
-app.use('/images', express.static(path.join(publicDir, 'images'), { maxAge: '7d', immutable: true }));
-app.use(express.static(publicDir, {
-  index: false,
-  etag: true,
-  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
-}));
+// Só estas três pastas são públicas. O código do servidor e o SQL nunca são
+// servidos: o site inteiro fica em src/, mas o navegador só alcança o que precisa.
+app.use('/images', express.static(path.join(srcDir, 'images'), { maxAge: '7d', immutable: true }));
+for (const folder of ['css', 'navegador']) {
+  app.use(`/${folder}`, express.static(path.join(srcDir, folder), {
+    etag: true,
+    setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+  }));
+}
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();

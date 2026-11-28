@@ -4,9 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.join(__dirname, '..', '..');
+// Sobe de src/servidor/db até a raiz do projeto para guardar o banco em data/.
+const rootDir = path.join(__dirname, '..', '..', '..');
 const dataDir = path.join(rootDir, 'data');
-const schemaFile = path.join(__dirname, 'schema.sql');
+const schemaFile = path.join(__dirname, '..', '..', 'sql', 'schema.sql');
 
 fs.mkdirSync(dataDir, { recursive: true });
 
