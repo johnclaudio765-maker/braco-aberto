@@ -226,15 +226,15 @@ export default {
     {
       "id": "1.1-e5",
       "type": "quiz",
-      "prompt": "A casa 1 do violão fica:",
+      "prompt": "A casa 1 é o espaço que fica:",
       "options": [
-        "Antes da pestana",
-        "Entre a pestana e o 1º traste",
+        "Antes da pestana, fora do braço",
+        "Logo depois da pestana, antes do 1º traste",
         "Entre o 2º e o 3º traste",
         "Depois da 12ª casa"
       ],
       "answer": 1,
-      "explain": "A numeração começa na pestana: casa 1 é o primeiro espaço."
+      "explain": "A numeração começa na pestana: a casa 1 é o primeiro espaço do braço, entre a pestana e o 1º traste."
     },
     {
       "id": "1.1-e6",

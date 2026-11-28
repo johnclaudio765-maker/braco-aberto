@@ -509,6 +509,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 }
 .locked h1 { font-size: 1.8rem; }
 .locked p { color: var(--muted); margin: 12px 0 22px; }
+.locked__trail { margin-top: 18px; }
 
 .result { margin-top: 18px; padding: 20px; border: 1px solid var(--leaf-deep); border-radius: var(--radius); background: #12251A; }
 .result h3 { font-size: 1.35rem; margin-bottom: 6px; }
@@ -519,6 +520,8 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .module-nav a { color: var(--muted); text-decoration: none; max-width: 46%; }
 .module-nav a:hover { color: var(--leaf); }
 .module-nav a span { display: block; color: var(--text); font-size: 0.98rem; }
+.module-nav__next { text-align: right; }
+.module-nav__blocked { color: var(--dim); }
 
 .empty { color: var(--muted); padding: 40px 0; }
 

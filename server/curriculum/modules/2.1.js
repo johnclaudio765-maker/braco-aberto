@@ -215,7 +215,7 @@ export default {
     {
       "id": "2.1-e3",
       "type": "quiz",
-      "prompt": "As formas de Dó, Lá e Ré usam principalmente a fundamental na:",
+      "prompt": "Nas formas de Dó e Lá, a fundamental fica na:",
       "options": [
         "6ª corda",
         "5ª corda",
@@ -223,7 +223,7 @@ export default {
         "2ª corda"
       ],
       "answer": 1,
-      "explain": "C, A e D carregam a tônica na 5ª (D também na 4ª)."
+      "explain": "Dó e Lá têm a tônica na 5ª corda; na forma de Ré ela fica na 4ª corda."
     },
     {
       "id": "2.1-e4",

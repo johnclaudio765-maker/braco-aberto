@@ -4,9 +4,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootDir = path.join(__dirname, '..');
+const rootDir = path.join(__dirname, '..', '..');
 const dataDir = path.join(rootDir, 'data');
-const schemaFile = path.join(rootDir, 'db', 'schema.sql');
+const schemaFile = path.join(__dirname, 'schema.sql');
 
 fs.mkdirSync(dataDir, { recursive: true });
 

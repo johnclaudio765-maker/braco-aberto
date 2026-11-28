@@ -260,7 +260,7 @@ export default {
       "options": [
         "E A D G B E",
         "D A D G B E",
-        "E B G D A E (da 1ª para a 6ª)",
+        "E A D G B D",
         "D G D G B D"
       ],
       "answer": 0,

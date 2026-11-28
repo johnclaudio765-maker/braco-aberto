@@ -221,15 +221,15 @@ export default {
     {
       "id": "2.4-e3",
       "type": "quiz",
-      "prompt": "A blue note é o intervalo de:",
+      "prompt": "A blue note da pentatônica menor fica entre:",
       "options": [
-        "Quarta aumentada",
-        "Quinta diminuta",
-        "Sétima menor",
-        "Nona maior"
+        "A fundamental e a segunda",
+        "A terça e a quarta",
+        "A quarta e a quinta",
+        "A quinta e a sexta"
       ],
-      "answer": 1,
-      "explain": "A quinta diminuta (♭5) acrescentada à pentatônica."
+      "answer": 2,
+      "explain": "É a ♭5 (mesma altura da #4), entre a quarta e a quinta."
     },
     {
       "id": "2.4-e4",

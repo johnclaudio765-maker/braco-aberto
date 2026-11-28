@@ -8,11 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,400..600&family=Karla:ital,wght@0,400..700;1,400..600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/app.css?v=4">
+  <link rel="stylesheet" href="/css/app.css?v={{v}}">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
 </head>
 <body>
   <div id="app"></div>
-  <script type="module" src="/js/app.js?v=4"></script>
+  <script type="importmap">{{importmap}}</script>
+  <script type="module" src="/js/app.js?v={{v}}"></script>
 </body>
 </html>

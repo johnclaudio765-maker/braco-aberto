@@ -154,7 +154,7 @@ export default {
     {
       "id": "1.4-e3",
       "type": "quiz",
-      "prompt": "A letra \"p\" representa:",
+      "prompt": "Na mão direita, a letra \"p\" representa:",
       "options": [
         "Pulso",
         "Polegar",
@@ -167,7 +167,7 @@ export default {
     {
       "id": "1.4-e4",
       "type": "quiz",
-      "prompt": "A letra \"i\" representa:",
+      "prompt": "Na mão direita, a letra \"i\" representa:",
       "options": [
         "Indicador",
         "Índice do braço",
@@ -180,7 +180,7 @@ export default {
     {
       "id": "1.4-e5",
       "type": "quiz",
-      "prompt": "A letra \"m\" representa:",
+      "prompt": "Na mão direita, a letra \"m\" representa:",
       "options": [
         "Mínimo",
         "Médio",
@@ -193,7 +193,7 @@ export default {
     {
       "id": "1.4-e6",
       "type": "quiz",
-      "prompt": "A letra \"a\" representa:",
+      "prompt": "Na mão direita, a letra \"a\" representa:",
       "options": [
         "Anular",
         "Abertura",
@@ -247,9 +247,9 @@ export default {
       "type": "quiz",
       "prompt": "A força para pressionar as cordas vem principalmente:",
       "options": [
-        "Do polegar",
-        "Do braço e do antebraço",
-        "Dos dentes",
+        "Do polegar, apertando o braço",
+        "Do braço e do antebraço, com o polegar apenas como apoio",
+        "Do pulso dobrado",
         "Da palheta"
       ],
       "answer": 1,

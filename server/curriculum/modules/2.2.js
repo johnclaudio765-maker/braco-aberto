@@ -307,15 +307,15 @@ export default {
     {
       "id": "2.2-e10",
       "type": "quiz",
-      "prompt": "A quinta justa de Mi na 5ª corda está na casa:",
+      "prompt": "A quinta justa de Lá (5ª corda solta) fica na casa:",
       "options": [
-        "1",
         "2",
-        "3",
-        "5"
+        "5",
+        "7",
+        "12"
       ],
-      "answer": 1,
-      "explain": "Mi + 7 semitons = Si, casa 2 da 5ª corda."
+      "answer": 2,
+      "explain": "Lá + 7 semitons = Mi, na casa 7 da 5ª corda."
     }
   ]
 };

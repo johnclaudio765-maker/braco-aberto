@@ -223,15 +223,15 @@ export default {
     {
       "id": "4.5-e6",
       "type": "quiz",
-      "prompt": "Um pedal em Mi funciona sob:",
+      "prompt": "Um pedal em Mi é consonante sobre:",
       "options": [
-        "Am, F, C e G",
+        "Am, C e Em",
         "Somente Am",
         "Somente acordes menores",
-        "Qualquer acorde diminuto"
+        "Apenas acordes diminutos"
       ],
       "answer": 0,
-      "explain": "Mi pertence aos quatro acordes."
+      "explain": "Mi é a quinta de Lá menor, a terça de Dó maior e a tônica de Mi menor."
     },
     {
       "id": "4.5-e7",

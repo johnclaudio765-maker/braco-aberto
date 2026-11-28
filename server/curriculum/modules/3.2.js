@@ -180,7 +180,7 @@ export default {
     {
       "id": "3.2-e3",
       "type": "quiz",
-      "prompt": "O Drop 2 é mais comum nas cordas:",
+      "prompt": "O Drop 2 na versão aguda usa as cordas:",
       "options": [
         "6-5-4-3",
         "4-3-2-1",
@@ -188,7 +188,7 @@ export default {
         "5-3-2-1"
       ],
       "answer": 1,
-      "explain": "Registro médio, quatro cordas agudas."
+      "explain": "As quatro cordas mais agudas: 4ª, 3ª, 2ª e 1ª."
     },
     {
       "id": "3.2-e4",
@@ -245,7 +245,7 @@ export default {
     {
       "id": "3.2-e8",
       "type": "quiz",
-      "prompt": "O Drop 2 se organiza em quantos grupos de quatro cordas?",
+      "prompt": "Um voicing de quatro notas (como o Drop 2) tem quantas inversões?",
       "options": [
         "2",
         "3",
@@ -253,7 +253,7 @@ export default {
         "5"
       ],
       "answer": 2,
-      "explain": "Quatro grupos, com um shape para cada."
+      "explain": "Quatro: uma para cada nota no topo do acorde."
     },
     {
       "id": "3.2-e9",

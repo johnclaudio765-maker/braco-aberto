@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -10,14 +11,14 @@ import {
   isUnlocked,
   unlockMap,
 } from './curriculum/index.js';
-import { gradeExercise } from './grade.js';
+import { gradeExercise } from './curriculum/grade.js';
 import {
   createSessionCookie,
   clearSessionCookie,
   sessionUserId,
   hashPassword,
   verifyPassword,
-} from './auth.js';
+} from './lib/auth.js';
 import {
   createUser,
   findUserByEmail,
@@ -25,10 +26,20 @@ import {
   listProgress,
   savePractice,
   saveExam,
-} from './db.js';
+} from './db/index.js';
+import { assetVersion, versionedImportMap } from './lib/assets.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, '..', 'public');
+const indexFile = path.join(publicDir, 'index.html');
+
+// O HTML sai com a versão atual de CSS, JS e do import map (cache-busting automático).
+function renderShell() {
+  const version = assetVersion(publicDir);
+  return fs.readFileSync(indexFile, 'utf8')
+    .replaceAll('{{v}}', version)
+    .replace('{{importmap}}', versionedImportMap(publicDir, version));
+}
 
 const app = express();
 app.disable('x-powered-by');
@@ -211,13 +222,18 @@ app.post('/api/exam/submit', requireAuth, (req, res) => {
 /* Arquivos estáticos                                                  */
 /* ------------------------------------------------------------------ */
 
-// Imagens podem ser cacheadas; HTML, CSS e JS sempre revalidam (evita UI velha).
-app.use('/images', express.static(path.join(publicDir, 'images'), { maxAge: '7d' }));
-app.use(express.static(publicDir, { maxAge: 0, etag: true }));
+// Imagens ficam em cache; CSS e JS revalidam pelo ETag. Como as URLs já levam
+// a versão do conteúdo, uma resposta antiga nunca é reaproveitada por engano.
+app.use('/images', express.static(path.join(publicDir, 'images'), { maxAge: '7d', immutable: true }));
+app.use(express.static(publicDir, {
+  index: false,
+  etag: true,
+  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+}));
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
-  res.sendFile(path.join(publicDir, 'index.html'));
+  res.set('Cache-Control', 'no-cache').type('html').send(renderShell());
 });
 
 app.use((req, res) => {

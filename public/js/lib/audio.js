@@ -92,7 +92,3 @@ export function playNote(stringNumber, fret, { gain = 0.9 } = {}) {
   source.start();
   return true;
 }
-
-export function isAudioReady() {
-  return Boolean(getContext());
-}
