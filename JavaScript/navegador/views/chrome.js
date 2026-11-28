@@ -35,6 +35,10 @@ export function ensureShell() {
         <div class="rail__user">
           <strong>${esc(state.user.name)}</strong>
           <span>${esc(state.user.church)} · ${esc(state.user.instrument)}</span>
+          <div class="rail__links">
+            <a href="#/configuracoes">Configurações</a>
+            <a href="#/suporte">Suporte</a>
+          </div>
           <button type="button" id="logout">Sair da conta</button>
         </div>
       </aside>
@@ -70,6 +74,7 @@ export function ensureShell() {
   });
 
   rail.querySelector('.brand').addEventListener('click', closeRail);
+  rail.querySelectorAll('.rail__links a').forEach((link) => link.addEventListener('click', closeRail));
 
   document.getElementById('logout').addEventListener('click', async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});

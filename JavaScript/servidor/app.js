@@ -1,6 +1,5 @@
 import express from 'express';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   getCurriculum,
   findModule,
@@ -43,15 +42,15 @@ import {
   dbMode,
 } from './db/index.js';
 import { renderShell } from './lib/shell.js';
+import { rootDir } from './lib/paths.js';
 
 /* Aplicação Express. O servidor local (JavaScript/servidor/index.js) faz listen nela e
    a função do Netlify (netlify/functions/api.js) a embrulha com serverless-http.
    Nada aqui depende de ficar escutando numa porta. */
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// JavaScript/servidor/ -> duas pastas acima fica a raiz do projeto, onde estão
-// HTML/, CSS/, Imagens/, SQL/ e JavaScript/.
-const rootDir = path.join(__dirname, '..', '..');
+// rootDir (raiz do projeto, onde ficam HTML/, CSS/, Imagens/, SQL/) vem de
+// lib/paths.js: `__dirname` e `import.meta.url` não sobrevivem ao bundle
+// CommonJS que o Netlify gera para a função.
 
 const app = express();
 app.disable('x-powered-by');
@@ -138,10 +137,43 @@ app.post('/api/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/auth/me', requireAuth, route(async (req, res) => {
-  const progress = await listProgress(req.user.id);
+// Responde 200 mesmo sem sessão (user: null): quem só visita o site não
+// precisa ver um 401 vermelho no console a cada carregamento.
+app.get('/api/auth/me', route(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ user: publicUser(req.user), progress, unlocks: unlockMap(progress) });
+  const id = sessionUserId(req);
+  const user = id ? await findUserById(id) : null;
+  if (!user) return res.json({ user: null, progress: {}, unlocks: {} });
+  const progress = await listProgress(user.id);
+  res.json({ user: publicUser(user), progress, unlocks: unlockMap(progress) });
+}));
+
+// Troca de senha pelo próprio aluno: confere a senha atual antes de gravar a
+// nova, então ninguém muda a senha de outra pessoa só com o cookie da sessão.
+app.post('/api/auth/password', requireAuth, route(async (req, res) => {
+  const current = String(req.body?.currentPassword ?? '');
+  const next = String(req.body?.newPassword ?? '');
+  const confirm = String(req.body?.confirmPassword ?? '');
+
+  const errors = {};
+  if (!verifyPassword(current, req.user.password_hash)) {
+    errors.currentPassword = 'A senha atual não confere.';
+  }
+  if (next.length < 8) {
+    errors.newPassword = 'A nova senha precisa ter pelo menos 8 caracteres.';
+  } else if (next === current) {
+    errors.newPassword = 'Escolha uma senha diferente da atual.';
+  }
+  if (next !== confirm) {
+    errors.confirmPassword = 'Repita a nova senha igualzinha.';
+  }
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'invalid_fields', message: 'Confira os campos destacados.', errors });
+  }
+
+  await setUserPassword(req.user.id, hashPassword(next));
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, message: 'Senha atualizada. Use a senha nova no próximo acesso.' });
 }));
 
 /* ------------------------------------------------------------------ */

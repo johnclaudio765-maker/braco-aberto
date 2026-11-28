@@ -5,6 +5,8 @@ import { renderHome } from './views/home.js';
 import { renderModule } from './views/lesson.js';
 import { renderExam } from './views/exam.js';
 import { renderAdmin } from './views/admin.js';
+import { renderSettings } from './views/settings.js';
+import { renderSupport } from './views/support.js';
 
 /* Roteador por hash: #/ (home), #/m/<id> (aula), #/m/<id>/prova (prova),
    #/admin (painel). O endereço /admin, digitado sem hash, também abre o painel. */
@@ -39,6 +41,20 @@ function route() {
     return;
   }
 
+  if (current === 'configuracoes') {
+    renderRail(null);
+    renderSettings();
+    window.scrollTo({ top: 0 });
+    return;
+  }
+
+  if (current === 'suporte') {
+    renderRail(null);
+    renderSupport();
+    window.scrollTo({ top: 0 });
+    return;
+  }
+
   const exam = current.match(/^m\/([\d.]+)\/prova$/);
   if (exam) {
     renderRail(exam[1]);
@@ -66,14 +82,15 @@ async function boot() {
   // escolhida enquanto a sessão ainda está sendo conferida.
   window.addEventListener('hashchange', route);
   try {
+    // /api/auth/me responde 200 mesmo sem sessão (user: null), então visitar o
+    // site deslogado não gera erro no console.
     applySession(await api('/api/auth/me'));
-    await loadCurriculum();
-    route();
+    if (state.user) await loadCurriculum();
   } catch {
-    // Sem sessão de aluno ainda dá para abrir o painel (ele pede a senha).
-    if (path() === 'admin') route();
-    else renderAuth(path() === 'cadastro' ? 'register' : 'login');
+    // Servidor fora do ar: state.user segue nulo e a tela de login aparece.
+    state.user = null;
   }
+  route();
 }
 
 boot();

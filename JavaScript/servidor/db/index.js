@@ -1,12 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { rootDir } from '../lib/paths.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Sobe de JavaScript/servidor/db até a raiz do projeto.
-const rootDir = path.join(__dirname, '..', '..', '..');
+// Raiz resolvida por lib/paths.js (sem `__dirname`/`import.meta`, que não
+// funcionam no bundle CommonJS das Functions do Netlify).
 const dataDir = path.join(rootDir, 'data');
-const schemaFile = path.join(__dirname, '..', '..', '..', 'SQL', 'schema.sql');
+const schemaFile = path.join(rootDir, 'SQL', 'schema.sql');
 
 /* ------------------------------------------------------------------ */
 /* Conexão                                                             */
@@ -24,17 +23,37 @@ export const dbPath = path.join(dataDir, 'braco-aberto.sqlite');
 
 const url = remoteUrl || `file:${dbPath}`;
 
-if (dbMode === 'local') fs.mkdirSync(dataDir, { recursive: true });
+// Num host somente-leitura (Netlify sem TURSO_*) isto não pode derrubar a função.
+if (dbMode === 'local') {
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+  } catch {
+    /* segue: a primeira consulta vai explicar o problema */
+  }
+}
 
 // O cliente "web" (HTTP puro) é o que roda nas Functions do Netlify: não
 // carrega módulos nativos. O cliente Node só entra quando o banco é um arquivo
-// local — por isso o import dinâmico, que o bundler do Netlify ignora.
+// local — por isso o import dinâmico.
+//
+// O cliente é criado na PRIMEIRA consulta, nunca no topo do módulo: as Functions
+// do Netlify são empacotadas como CommonJS, formato que não aceita top-level
+// await. Com `await` aqui o bundle falhava e o deploy caía num pacote ESM que o
+// runtime carregava como CJS ("Cannot use import statement outside a module").
 const clientSpecifier = '@libsql/client';
-const { createClient } = url.startsWith('file:')
-  ? await import(clientSpecifier)
-  : await import('@libsql/client/web');
+let clientPromise = null;
 
-export const db = createClient(authToken ? { url, authToken } : { url });
+function getClient() {
+  clientPromise ??= (
+    url.startsWith('file:') ? import(clientSpecifier) : import('@libsql/client/web')
+  ).then(({ createClient }) => createClient(authToken ? { url, authToken } : { url }));
+  return clientPromise;
+}
+
+// Mesma interface de antes (`db.execute`), resolvendo o cliente sob demanda.
+export const db = {
+  execute: (...args) => getClient().then((client) => client.execute(...args)),
+};
 
 /* ------------------------------------------------------------------ */
 /* Schema automático                                                   */

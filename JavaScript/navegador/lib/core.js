@@ -33,6 +33,19 @@ export function esc(value) {
   })[char]);
 }
 
+// Erros por campo dos formulários: cada form marca o lugar com
+// <span data-error-for="campo"></span> e estas funções preenchem/limpam.
+export function clearFieldErrors(root) {
+  root.querySelectorAll('[data-error-for]').forEach((slot) => { slot.textContent = ''; });
+}
+
+export function showFieldErrors(root, errors = {}) {
+  for (const [name, message] of Object.entries(errors)) {
+    const slot = root.querySelector(`[data-error-for="${name}"]`);
+    if (slot) slot.textContent = message;
+  }
+}
+
 export function allModules() {
   return state.curriculum?.parts.flatMap((part) => part.modules) ?? [];
 }

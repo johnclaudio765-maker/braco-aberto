@@ -56,6 +56,8 @@ JavaScript/
       exercises.js        ← exercícios de fixação
       exam.js             ← prova e resultado
       admin.js            ← painel /admin (senha, tabelas, edição e backups)
+      settings.js         ← configurações: trocar senha e acesso do admin
+      support.js          ← atendimento pelo WhatsApp (nome, e-mail, problema)
   servidor/               ← JavaScript que roda NO SERVIDOR (Node)
     app.js                ← o app Express: rotas da API, login, painel, estáticos
     index.js              ← só o `listen` do servidor local
@@ -104,6 +106,10 @@ para `CSS/`, `JavaScript/navegador/` e `Imagens/`. Já o código do servidor e o
 5. **Progresso**: a barra lateral e a home leem o mesmo dado (`/api/progress`).
 6. **Som**: cada corda/casa é sintetizada na hora (Karplus–Strong), então o site não tem
    nenhum arquivo de áudio.
+7. **Configurações** (`#/configuracoes`): o próprio aluno troca a senha em
+   `/api/auth/password` (confere a senha atual antes), abre o atendimento e entra no
+   painel administrativo. O **Suporte** (`#/suporte`) monta a mensagem e abre o
+   WhatsApp **+55 81 97320-7240** (`wa.me/5581973207240`) — nada é gravado no site.
 
 ---
 
@@ -176,6 +182,9 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
 
 ### Imagens
 `Imagens/m-<id>.jpg`, proporção 16:9. O nome tem que bater com o campo `image` do módulo.
+As fotos originais são coloridas; o `CSS/app.css` aplica um filtro (`.module-hero img` e
+`.auth__media img`) que puxa todas para o bege/vermelho quente da paleta, sem alterar os
+arquivos. Para voltar ao original, basta apagar esse `filter`.
 
 ### Banco de dados (Turso)
 - Tabelas em `SQL/schema.sql` (`users` e `progress`). Elas são criadas sozinhas
@@ -191,6 +200,10 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
   mesmos ids e hashes de senha).
 
 ### Senha e sessão
+- **Trocar a própria senha**: `#/configuracoes` → *Alterar senha*. A rota
+  `POST /api/auth/password` pede a senha atual, exige a nova com 8+ caracteres e grava o
+  hash novo. O aluno deixa de depender do admin para isso (o admin continua podendo
+  redefinir pelo painel).
 - Senhas: `scrypt` com sal aleatório (`JavaScript/servidor/lib/auth.js`).
 - Sessão: cookie `braco_sessao` assinado por HMAC com **`SESSION_SECRET`**.
   Trocar a variável **desloga todo mundo**. Sem ela, cada processo gera uma chave
@@ -267,11 +280,23 @@ O que o `netlify.toml` faz:
 | `/admin` → `/.netlify/functions/api` | o painel recebe o mesmo HTML do site |
 | `/*` → `/index.html` | o roteador do navegador resolve o resto |
 
-Dois detalhes do modo nuvem:
+Três detalhes do modo nuvem:
 
 - **Sessões** dependem de `SESSION_SECRET`. Sem ela, cada cold start invalida os cookies.
 - **Baixar banco (.sqlite)** só existe no modo local (arquivo). No Turso o botão some:
   use *Exportar JSON* para guardar um retrato dos dados.
+- **O código do servidor precisa caber em CommonJS.** O esbuild do Netlify empacota a
+  função nesse formato, então, dentro de `JavaScript/servidor/`, não use:
+  *top-level `await`* (fora de função), `const __dirname` nem `import.meta.url`.
+  Isso derrubava o deploy: o bundle falhava, o Netlify caía para um empacotador que
+  deixava `import` no arquivo e a Lambda respondia
+  `SyntaxError: Cannot use import statement outside a module` (o site mostrava
+  *“Não foi possível falar com o servidor”* e `/api/*` devolvia 502).
+  - banco: o cliente libsql é criado na primeira consulta (`getClient()` em `db/index.js`);
+  - caminhos: a raiz do projeto vem de `lib/paths.js`, achada pelo `HTML/index.html`;
+  - para testar o bundle de verdade: `netlify build` (com o site ligado) ou
+    `@netlify/zip-it-and-ship-it` com `nodeBundler: 'esbuild'` e depois
+    `node -e "require('./.netlify/functions/api.js')"`.
 
 ---
 
@@ -283,6 +308,7 @@ Dois detalhes do modo nuvem:
 | `EADDRINUSE` ao iniciar | já existe outro servidor na porta | feche o outro ou use `PORT=4200 npm start` |
 | `Cannot find module` / erro de import | caminho de arquivo mudou | confira se o arquivo está na pasta certa (`HTML/`, `CSS/`, `JavaScript/`…) e o import correspondente |
 | Erro de conexão com o Turso (`fetch failed`) | URL ou token errados | confira `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` no `.env` e no Netlify |
+| No site publicado: *“Não foi possível falar com o servidor”*, `/api/*` com 502 | a função não carregou no Netlify | veja `import.meta`, `__dirname` ou top-level `await` no servidor (seção 5) e o log do deploy |
 | Login não entra / senha esquecida | — | no painel `/admin`, use *Redefinir senha* (local: apagar `data/` também resolve) |
 | Todos deslogados depois de um deploy | `SESSION_SECRET` mudou ou não existe | defina a variável e não troque mais |
 | Módulo não abre mesmo com 7 acertos | prova de outro módulo pendente | a ordem é a de `modules/index.js`; veja a barra lateral |
@@ -303,3 +329,7 @@ Dois detalhes do modo nuvem:
 - Arquivos separados por tipo (`HTML/`, `CSS/`, `Imagens/`, `SQL/`, `JavaScript/`), layout compacto no desktop e pontos de quebra para tablet e celular.
 - Remoção da pasta `.agents` (arquivos de skills) do repositório.
 - Banco migrado para **Turso** (`@libsql/client`) e deploy no **Netlify** com Functions.
+- Função do Netlify corrigida para o bundle CommonJS: fim do top-level `await`, do
+  `__dirname` e do `import.meta.url` no servidor.
+- Fotos na paleta da marca, troca de senha pelo aluno (`#/configuracoes`), atendimento
+  pelo WhatsApp (`#/suporte`) e acesso ao painel dentro das configurações.
