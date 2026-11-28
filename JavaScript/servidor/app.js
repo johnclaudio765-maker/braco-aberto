@@ -90,8 +90,8 @@ const requireAuth = route(async (req, res, next) => {
   return next();
 });
 
-// Mapa de módulos abertos para um usuário: a conta do dono do curso (ver
-// lib/access.js) recebe todos liberados; as outras seguem a ordem das provas.
+// Mapa de módulos abertos para um usuário: quem está em FULL_ACCESS_EMAILS
+// (ver lib/access.js) recebe todos liberados; os demais seguem a ordem das provas.
 const unlocksFor = (user, progress) =>
   unlockMap(progress, { fullAccess: hasFullAccess(user?.email) });
 
