@@ -4,12 +4,12 @@
   "private": true,
   "description": "Braço Aberto — site de aprendizado de teoria musical aplicada ao violão",
   "type": "module",
-  "main": "src/servidor/index.js",
+  "main": "JavaScript/servidor/index.js",
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/servidor/index.js",
-    "dev": "node --env-file-if-exists=.env --watch src/servidor/index.js",
-    "build": "node scripts/build-static.mjs",
-    "migrate:turso": "node --env-file-if-exists=.env scripts/migrate-to-turso.mjs"
+    "start": "node --env-file-if-exists=.env JavaScript/servidor/index.js",
+    "dev": "node --env-file-if-exists=.env --watch JavaScript/servidor/index.js",
+    "build": "node JavaScript/scripts/build-static.mjs",
+    "migrate:turso": "node --env-file-if-exists=.env JavaScript/scripts/migrate-to-turso.mjs"
   },
   "engines": {
     "node": ">=22.5"

@@ -1,12 +1,12 @@
 # Deploy no Netlify.
 # O front-end vai para dist/ (gerado por `npm run build`) e a API Express roda
-# na função netlify/functions/api.js. Variáveis necessárias no painel do Netlify:
+# na função JavaScript/functions/api.js. Variáveis necessárias no painel:
 # TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, SESSION_SECRET e ADMIN_PASSWORD.
 
 [build]
   command = "npm run build"
   publish = "dist"
-  functions = "netlify/functions"
+  functions = "JavaScript/functions"
 
 [build.environment]
   NODE_VERSION = "22"
@@ -14,7 +14,7 @@
 [functions]
   node_bundler = "esbuild"
   # /admin é montado pela função: ela precisa do HTML, do CSS, do JS e do SQL.
-  included_files = ["src/index.html", "src/css/**", "src/navegador/**", "src/sql/schema.sql", "dist/index.html"]
+  included_files = ["HTML/index.html", "CSS/**", "JavaScript/navegador/**", "SQL/schema.sql", "dist/index.html"]
 
 # API: todas as rotas /api/* vão para a função (o :splat mantém o caminho final).
 [[redirects]]

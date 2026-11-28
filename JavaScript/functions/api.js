@@ -1,8 +1,8 @@
 import serverless from 'serverless-http';
-import app from '../../src/servidor/app.js';
+import app from '../servidor/app.js';
 
 /* Função do Netlify: embrulha o mesmo app Express que roda em `npm start`.
-   As regras do netlify.toml mandam /api/* e /admin para cá. */
+   A pasta é configurada em netlify.toml (functions = "JavaScript/functions"). */
 
 const FUNCTION_PREFIX = '/.netlify/functions/api';
 

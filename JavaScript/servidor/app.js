@@ -44,13 +44,14 @@ import {
 } from './db/index.js';
 import { renderShell } from './lib/shell.js';
 
-/* Aplicação Express. O servidor local (src/servidor/index.js) faz listen nela e
+/* Aplicação Express. O servidor local (JavaScript/servidor/index.js) faz listen nela e
    a função do Netlify (netlify/functions/api.js) a embrulha com serverless-http.
    Nada aqui depende de ficar escutando numa porta. */
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// src/ é a raiz do site: HTML na raiz, CSS, imagens, código do navegador e do servidor.
-const srcDir = path.join(__dirname, '..');
+// JavaScript/servidor/ -> duas pastas acima fica a raiz do projeto, onde estão
+// HTML/, CSS/, Imagens/, SQL/ e JavaScript/.
+const rootDir = path.join(__dirname, '..', '..');
 
 const app = express();
 app.disable('x-powered-by');
@@ -528,15 +529,17 @@ app.get('/admin', (_req, res) => {
   res.type('html').send(renderShell());
 });
 
-// Só estas três pastas são públicas. O código do servidor e o SQL nunca são
-// servidos: o site inteiro fica em src/, mas o navegador só alcança o que precisa.
-app.use('/images', express.static(path.join(srcDir, 'images'), { maxAge: '7d', immutable: true }));
-for (const folder of ['css', 'navegador']) {
-  app.use(`/${folder}`, express.static(path.join(srcDir, folder), {
-    etag: true,
-    setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
-  }));
-}
+// Só estas três pastas são públicas, e cada uma responde no endereço curto que
+// o site já usava (/images, /css, /navegador). O código do servidor e o SQL
+// nunca são servidos.
+const noCache = {
+  etag: true,
+  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+};
+
+app.use('/images', express.static(path.join(rootDir, 'Imagens'), { maxAge: '7d', immutable: true }));
+app.use('/css', express.static(path.join(rootDir, 'CSS'), noCache));
+app.use('/navegador', express.static(path.join(rootDir, 'JavaScript', 'navegador'), noCache));
 
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();

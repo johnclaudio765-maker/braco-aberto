@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { db, ready, dbMode, dbPath } from '../src/servidor/db/index.js';
+import { db, ready, dbMode, dbPath } from '../servidor/db/index.js';
 
 /* Migração única: copia os cadastros e o progresso do banco local
    (data/braco-aberto.sqlite) para o Turso configurado no .env.

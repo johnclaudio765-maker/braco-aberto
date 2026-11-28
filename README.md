@@ -30,13 +30,18 @@ npm run dev      # o mesmo, reiniciando sozinho quando o servidor muda
 
 ## 2. Onde está cada arquivo
 
-Tudo que é HTML, CSS, SQL e JavaScript fica dentro de **`src/`**:
+Cada tipo de arquivo tem a sua pasta na raiz do projeto:
 
 ```
-src/
+HTML/
   index.html              ← a única página HTML (o resto é montado pelo JS)
-  css/app.css             ← TODO o estilo do site, em um arquivo só
-  images/m-1.1.jpg …      ← 26 imagens, uma por módulo (nome = id do módulo)
+CSS/
+  app.css                 ← TODO o estilo do site, em um arquivo só
+Imagens/
+  m-1.1.jpg …             ← 26 imagens, uma por módulo (nome = id do módulo)
+SQL/
+  schema.sql              ← criação das tabelas (users e progress)
+JavaScript/
   navegador/              ← JavaScript que roda NO NAVEGADOR
     app.js                ← roteador: decide o que mostrar em cada endereço (#/m/1.1…)
     lib/
@@ -57,35 +62,32 @@ src/
     db/index.js           ← acesso ao banco (@libsql/client — Turso ou arquivo local)
     lib/auth.js           ← senha (scrypt) e cookies de sessão assinados por HMAC
     lib/assets.js         ← calcula a "versão" dos arquivos (cache automático)
-    lib/shell.js          ← monta o index.html com essa versão (usado também no /admin)
+    lib/shell.js          ← monta o HTML/index.html com essa versão (usado no /admin)
     curriculum/
       index.js            ← monta o currículo, esconde o gabarito, calcula a liberação
       parts.js            ← títulos das 4 partes do curso
       grade.js            ← correção dos exercícios (quiz, texto e casa do violão)
       modules/            ← 26 arquivos, um por módulo + index.js com a ordem
-  sql/schema.sql          ← criação das tabelas (users e progress)
+  functions/api.js        ← função do Netlify que embrulha o Express (serverless-http)
+  scripts/
+    build-static.mjs      ← copia o front-end para dist/ com o HTML já versionado
+    migrate-to-turso.mjs  ← copia o banco local para o Turso (uma vez)
 ```
 
-Fora de `src/` fica a infraestrutura de deploy:
+Na raiz ficam só os arquivos de configuração:
 
 ```
-netlify.toml             ← build, pasta publicada e redirecionamentos (/api/* e /admin)
-netlify/functions/api.js ← função que embrulha o Express com serverless-http
-scripts/build-static.mjs ← copia o front-end para dist/ com o HTML já versionado
-scripts/migrate-to-turso.mjs ← copia o banco local para o Turso (uma vez)
-.env.example             ← nomes das variáveis de ambiente (sem valores)
+netlify.toml        ← build, pasta publicada, funções e redirecionamentos
+package.json        ← comandos e dependências
+README.md           ← este guia
+.env / .env.example ← variáveis de ambiente (o .env NÃO vai para o Git)
+data/               ← banco SQLite local (modo offline; NÃO vai para o Git)
 ```
 
-Fora de `src/`:
-
-```
-data/            ← banco e chave de sessão (NÃO vai para o Git)
-package.json     ← comandos e dependência (Express)
-README.md        ← este guia
-```
-
-O servidor só publica as pastas `css`, `navegador` e `images`. O código do servidor e o
-SQL ficam em `src/` também, mas **não são acessíveis pelo navegador**.
+**Endereços públicos × pastas**: o navegador continua pedindo `/css/app.css`,
+`/navegador/app.js` e `/images/m-1.1.jpg`. O servidor e o build traduzem esses endereços
+para `CSS/`, `JavaScript/navegador/` e `Imagens/`. Já o código do servidor e o SQL
+**nunca** são servidos ao navegador.
 
 ---
 
@@ -108,7 +110,7 @@ SQL ficam em `src/` também, mas **não são acessíveis pelo navegador**.
 ## 4. Onde mexer em cada coisa
 
 ### Cores, fontes e cantos
-Tudo em `src/css/app.css`, no bloco `:root` do começo:
+Tudo em `CSS/app.css`, no bloco `:root` do começo:
 
 ```css
 --bg, --surface, --text, --muted     → fundo, cartões, texto e texto secundário
@@ -142,7 +144,7 @@ Para testar: abra o site, aperte `F12` e ligue o modo dispositivo (ícone de cel
 apenas estreite a janela. O braço do violão rola na horizontal quando não cabe.
 
 ### Textos das aulas, exercícios e provas
-Cada módulo é **um arquivo**: `src/servidor/curriculum/modules/1.1.js`.
+Cada módulo é **um arquivo**: `JavaScript/servidor/curriculum/modules/1.1.js`.
 Dentro dele:
 
 - `title`, `tagline`, `minutes`, `goals` — cabeçalho e objetivos
@@ -157,18 +159,18 @@ Depois de qualquer mudança de conteúdo, o servidor precisa reiniciar (`npm sta
 Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
 
 ### Adicionar um módulo novo
-1. Copie um arquivo de `src/servidor/curriculum/modules/` com um id novo (ex.: `4.8.js`).
-2. Importe e liste em `src/servidor/curriculum/modules/index.js`, **na posição da trilha**.
-3. Coloque a imagem em `src/images/m-4.8.jpg` e aponte `image: '/images/m-4.8.jpg'`.
+1. Copie um arquivo de `JavaScript/servidor/curriculum/modules/` com um id novo (ex.: `4.8.js`).
+2. Importe e liste em `JavaScript/servidor/curriculum/modules/index.js`, **na posição da trilha**.
+3. Coloque a imagem em `Imagens/m-4.8.jpg` e aponte `image: '/images/m-4.8.jpg'`.
 4. Reinicie o servidor. A liberação é automática pela ordem da lista.
 
 ### Imagens
-`src/images/m-<id>.jpg`, proporção 16:9. O nome tem que bater com o campo `image` do módulo.
+`Imagens/m-<id>.jpg`, proporção 16:9. O nome tem que bater com o campo `image` do módulo.
 
 ### Banco de dados (Turso)
-- Tabelas em `src/sql/schema.sql` (`users` e `progress`). Elas são criadas sozinhas
+- Tabelas em `SQL/schema.sql` (`users` e `progress`). Elas são criadas sozinhas
   (`CREATE TABLE IF NOT EXISTS`) na primeira consulta de cada processo.
-- O acesso fica todo em `src/servidor/db/index.js`, com `@libsql/client` lendo
+- O acesso fica todo em `JavaScript/servidor/db/index.js`, com `@libsql/client` lendo
   `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN`. **Todas as funções são assíncronas** —
   quem chama precisa de `await`.
 - **Zerar tudo** no Turso: `turso db shell <nome-do-banco>` e rode
@@ -179,7 +181,7 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
   mesmos ids e hashes de senha).
 
 ### Senha e sessão
-- Senhas: `scrypt` com sal aleatório (`src/servidor/lib/auth.js`).
+- Senhas: `scrypt` com sal aleatório (`JavaScript/servidor/lib/auth.js`).
 - Sessão: cookie `braco_sessao` assinado por HMAC com **`SESSION_SECRET`**.
   Trocar a variável **desloga todo mundo**. Sem ela, cada processo gera uma chave
   aleatória e avisa no terminal: funciona, mas as sessões caem a cada reinício
@@ -189,7 +191,7 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
 
 Abra `http://127.0.0.1:4173/admin` (ou `#/admin`) e digite a **senha do painel**.
 Ela vem da variável **`ADMIN_PASSWORD`**; sem a variável vale a senha temporária
-**`braco-admin-2026`** (constante em `src/servidor/lib/auth.js`, que também avisa no
+**`braco-admin-2026`** (constante em `JavaScript/servidor/lib/auth.js`, que também avisa no
 terminal quando ela está em uso). Trocar é só reiniciar com a variável:
 
 ```bash
@@ -216,8 +218,8 @@ abrem direto no Excel em português) e, **só no modo local**, **Baixar banco (.
 — que roda `PRAGMA wal_checkpoint(TRUNCATE)` antes de enviar `data/braco-aberto.sqlite`,
 para nada recente ficar preso no `-wal`.
 
-As consultas SQL ficam em `src/servidor/db/index.js` e as rotas em
-`src/servidor/app.js` (seção *Administração*). Todas as rotas `/api/admin/*`
+As consultas SQL ficam em `JavaScript/servidor/db/index.js` e as rotas em
+`JavaScript/servidor/app.js` (seção *Administração*). Todas as rotas `/api/admin/*`
 (exceto `session`, `login` e `logout`) respondem `401` sem o cookie de
 administrador, e nenhuma devolve o `password_hash`.
 
@@ -242,7 +244,7 @@ O deploy usa **Netlify Functions** para o Express e **Turso** para o banco.
 
 3. **Conecte o repositório** no Netlify (Add new site → Import from GitHub). O
    `netlify.toml` já traz tudo: `npm run build` gera `dist/`, que é publicada, e as
-   funções saem de `netlify/functions`.
+   funções saem de `JavaScript/functions`.
 
 4. Depois do primeiro deploy, abra `/admin` para conferir o painel.
 
@@ -269,7 +271,7 @@ Dois detalhes do modo nuvem:
 |---|---|---|
 | Tela antiga, texto `undefined` ou layout velho | cache do navegador | recarregue com `Ctrl + F5`. O site já gera versão nova sozinho a cada alteração de CSS/JS |
 | `EADDRINUSE` ao iniciar | já existe outro servidor na porta | feche o outro ou use `PORT=4200 npm start` |
-| `Cannot find module` / erro de import | caminho de arquivo mudou | confira o caminho em `src/` e o import correspondente |
+| `Cannot find module` / erro de import | caminho de arquivo mudou | confira se o arquivo está na pasta certa (`HTML/`, `CSS/`, `JavaScript/`…) e o import correspondente |
 | Erro de conexão com o Turso (`fetch failed`) | URL ou token errados | confira `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` no `.env` e no Netlify |
 | Login não entra / senha esquecida | — | no painel `/admin`, use *Redefinir senha* (local: apagar `data/` também resolve) |
 | Todos deslogados depois de um deploy | `SESSION_SECRET` mudou ou não existe | defina a variável e não troque mais |
@@ -288,6 +290,6 @@ Dois detalhes do modo nuvem:
 - Revisão musical das 260 questões (9 corrigidas por erro ou ambiguidade).
 - Código do navegador separado em `lib/` e `views/`; servidor em `db/`, `lib/` e `curriculum/`.
 - Cache-busting automático (hash do conteúdo) no lugar de `?v=` manual.
-- Projeto reunido em `src/`, layout mais compacto no desktop e pontos de quebra para tablet e celular.
+- Arquivos separados por tipo (`HTML/`, `CSS/`, `Imagens/`, `SQL/`, `JavaScript/`), layout compacto no desktop e pontos de quebra para tablet e celular.
 - Remoção da pasta `.agents` (arquivos de skills) do repositório.
 - Banco migrado para **Turso** (`@libsql/client`) e deploy no **Netlify** com Functions.

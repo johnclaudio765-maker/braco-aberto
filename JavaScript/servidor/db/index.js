@@ -3,10 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Sobe de src/servidor/db até a raiz do projeto.
+// Sobe de JavaScript/servidor/db até a raiz do projeto.
 const rootDir = path.join(__dirname, '..', '..', '..');
 const dataDir = path.join(rootDir, 'data');
-const schemaFile = path.join(__dirname, '..', '..', 'sql', 'schema.sql');
+const schemaFile = path.join(__dirname, '..', '..', '..', 'SQL', 'schema.sql');
 
 /* ------------------------------------------------------------------ */
 /* Conexão                                                             */
