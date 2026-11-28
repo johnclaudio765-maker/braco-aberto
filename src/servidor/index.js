@@ -26,6 +26,11 @@ import {
   listProgress,
   savePractice,
   saveExam,
+  listUsers,
+  updateUser,
+  deleteUser,
+  listAllProgress,
+  deleteProgress,
 } from './db/index.js';
 import { assetVersion, versionedImportMap } from './lib/assets.js';
 
@@ -51,7 +56,14 @@ app.use(express.json({ limit: '128kb' }));
 /* ------------------------------------------------------------------ */
 
 function publicUser(user) {
-  return { id: user.id, name: user.name, instrument: user.instrument, church: user.church, email: user.email };
+  return {
+    id: user.id,
+    name: user.name,
+    instrument: user.instrument,
+    church: user.church,
+    email: user.email,
+    isAdmin: isAdmin(user),
+  };
 }
 
 function requireAuth(req, res, next) {
@@ -217,6 +229,142 @@ app.post('/api/exam/submit', requireAuth, (req, res) => {
     progress: updated,
     unlocks: unlockMap(updated),
   });
+});
+
+/* ------------------------------------------------------------------ */
+/* Administração                                                       */
+/* ------------------------------------------------------------------ */
+
+// Quem pode abrir o painel: e-mails em ADMIN_EMAILS, separados por vírgula.
+// Sem a variável, vale o e-mail do dono do projeto (o primeiro cadastro).
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? 'johnclaudio765@gmail.com')
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
+
+function isAdmin(user) {
+  return Boolean(user) && ADMIN_EMAILS.includes(String(user.email ?? '').toLowerCase());
+}
+
+function requireAdmin(req, res, next) {
+  const id = sessionUserId(req);
+  const user = id ? findUserById(id) : null;
+  if (!user) {
+    return res.status(401).json({ error: 'unauthorized', message: 'Entre na sua conta para abrir o painel.' });
+  }
+  if (!isAdmin(user)) {
+    return res.status(403).json({ error: 'forbidden', message: 'Esta conta não tem acesso ao painel administrativo.' });
+  }
+  req.user = user;
+  return next();
+}
+
+// CSV: ponto e vírgula separa as colunas (padrão do Excel em português) e o
+// arquivo começa com BOM para os acentos aparecerem certos.
+const CSV_TABLES = {
+  users: {
+    filename: 'usuarios.csv',
+    rows: listUsers,
+    columns: [
+      ['id', (row) => row.id],
+      ['nome', (row) => row.name],
+      ['instrumento', (row) => row.instrument],
+      ['igreja', (row) => row.church],
+      ['email', (row) => row.email],
+      ['cadastro', (row) => row.created_at],
+      ['modulos_aprovados', (row) => row.passed_modules],
+    ],
+  },
+  progress: {
+    filename: 'progresso.csv',
+    rows: listAllProgress,
+    columns: [
+      ['usuario_id', (row) => row.user_id],
+      ['nome', (row) => row.name],
+      ['email', (row) => row.email],
+      ['modulo', (row) => row.module_id],
+      ['exercicios_acertos', (row) => row.practice_correct],
+      ['exercicios_total', (row) => row.practice_total],
+      ['prova_nota', (row) => row.exam_score],
+      ['prova_total', (row) => row.exam_total],
+      ['aprovado', (row) => (row.passed ? 'sim' : 'nao')],
+      ['atualizado', (row) => row.updated_at],
+    ],
+  },
+};
+
+function csvCell(value) {
+  const text = String(value ?? '');
+  return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function toCsv(table) {
+  const header = table.columns.map(([label]) => label).join(';');
+  const lines = table.rows().map((row) => table.columns.map(([, read]) => csvCell(read(row))).join(';'));
+  return `\uFEFF${[header, ...lines].join('\r\n')}\r\n`;
+}
+
+app.get('/api/admin/users', requireAdmin, (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ users: listUsers() });
+});
+
+app.patch('/api/admin/users/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const user = Number.isInteger(id) ? findUserById(id) : null;
+  if (!user) return res.status(404).json({ error: 'not_found', message: 'Cadastro inexistente.' });
+
+  const name = String(req.body?.name ?? '').trim();
+  const instrument = String(req.body?.instrument ?? '').trim();
+  const church = String(req.body?.church ?? '').trim();
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+
+  const errors = {};
+  if (name.length < 2) errors.name = 'Informe o nome completo.';
+  if (instrument.length < 2) errors.instrument = 'Escolha o instrumento.';
+  if (church.length < 2) errors.church = 'Informe o nome da igreja.';
+  if (!EMAIL_RE.test(email)) errors.email = 'Informe um e-mail válido.';
+  const other = findUserByEmail(email);
+  if (other && other.id !== id) errors.email = 'Este e-mail já pertence a outro cadastro.';
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'invalid_fields', message: 'Confira os campos destacados.', errors });
+  }
+
+  const updated = updateUser(id, { name, instrument, church, email });
+  res.json({ user: publicUser(updated) });
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'invalid_id', message: 'Cadastro inválido.' });
+  if (id === req.user.id) {
+    return res.status(400).json({ error: 'self_delete', message: 'Você não pode excluir a própria conta por aqui.' });
+  }
+  if (!deleteUser(id)) return res.status(404).json({ error: 'not_found', message: 'Cadastro inexistente.' });
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/progress', requireAdmin, (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ progress: listAllProgress() });
+});
+
+app.delete('/api/admin/progress/:userId/:moduleId', requireAdmin, (req, res) => {
+  const userId = Number(req.params.userId);
+  if (!Number.isInteger(userId)) return res.status(400).json({ error: 'invalid_id', message: 'Registro inválido.' });
+  if (!deleteProgress(userId, req.params.moduleId)) {
+    return res.status(404).json({ error: 'not_found', message: 'Registro de progresso inexistente.' });
+  }
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/export/:table', requireAdmin, (req, res) => {
+  const table = CSV_TABLES[req.params.table];
+  if (!table) return res.status(404).json({ error: 'not_found', message: 'Exportação inexistente.' });
+  res.set('Cache-Control', 'no-store');
+  res.type('text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${table.filename}"`);
+  res.send(toCsv(table));
 });
 
 /* ------------------------------------------------------------------ */

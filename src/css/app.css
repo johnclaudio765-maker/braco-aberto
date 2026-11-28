@@ -535,6 +535,37 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 
 .empty { color: var(--muted); padding: 40px 0; }
 
+/* --------------------------------------------------------- administração */
+
+.admin__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 10px; }
+.admin__bar h2 { font-size: 1.15rem; }
+.admin__count { font-family: var(--mono); font-size: 0.78rem; color: var(--leaf); margin-left: 6px; }
+
+/* A tabela rola na horizontal em telas estreitas em vez de espremer colunas. */
+.admin__scroll { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.admin-table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 0.88rem; }
+.admin-table th, .admin-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.admin-table th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+.admin-table tbody tr:last-child td { border-bottom: none; }
+.admin-table tbody tr:hover { background: #12221A; }
+.admin-table tr.is-editing:hover { background: transparent; }
+.admin-table__num { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+
+.admin__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip--danger { border-color: #5E3A2A; color: #F0C3AC; }
+.chip--danger:hover { border-color: var(--wrong); color: var(--wrong); }
+
+.admin__form { display: grid; gap: 8px; max-width: 520px; }
+.admin__form label { display: grid; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+.admin__form .input, .admin__form select { padding: 7px 9px; font-size: 0.88rem; }
+
+.admin__message { padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.admin__message h1 { font-size: 1.5rem; margin-bottom: 10px; }
+.admin__message p { color: var(--muted); }
+.admin__hint { margin-top: 18px; color: var(--dim); font-size: 0.82rem; max-width: 70ch; }
+
+.rail__user-link { display: inline-block; margin-top: 10px; font-size: 0.78rem; color: var(--leaf); }
+
 /* ------------------------------------------------------- telas menores */
 
 /* Notebook pequeno: a barra lateral encolhe para sobrar mais conteúdo. */
@@ -595,6 +626,8 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
   .guitar__readout { font-size: 0.76rem; }
   .module-head__meta { gap: 4px 14px; }
   .exercise, .exam-q, .exam__band, .guitar { padding-inline: 14px; }
+  .admin__bar { margin-top: 20px; }
+  .admin__bar .btn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

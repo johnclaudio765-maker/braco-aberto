@@ -83,3 +83,47 @@ export function saveExam(userId, moduleId, score, total) {
   ).run(userId, moduleId, score, total, passed);
   return listProgress(userId)[moduleId];
 }
+
+/* ------------------------------------------------------------------ */
+/* Administração: listar tudo, editar e excluir registros              */
+/* ------------------------------------------------------------------ */
+
+// Todos os cadastros, com a quantidade de módulos já aprovados.
+export function listUsers() {
+  return db.prepare(
+    `SELECT u.id, u.name, u.instrument, u.church, u.email, u.created_at,
+            (SELECT COUNT(*) FROM progress p WHERE p.user_id = u.id AND p.passed = 1) AS passed_modules
+       FROM users u
+      ORDER BY u.id`,
+  ).all();
+}
+
+export function updateUser(id, { name, instrument, church, email }) {
+  db.prepare(
+    'UPDATE users SET name = ?, instrument = ?, church = ?, email = ? WHERE id = ?',
+  ).run(name, instrument, church, String(email).toLowerCase(), id);
+  return findUserById(id);
+}
+
+// O progresso sai junto (além do ON DELETE CASCADE, a limpeza é explícita).
+export function deleteUser(id) {
+  db.prepare('DELETE FROM progress WHERE user_id = ?').run(id);
+  return db.prepare('DELETE FROM users WHERE id = ?').run(id).changes > 0;
+}
+
+// Todas as linhas de progresso, já com nome e e-mail do dono.
+export function listAllProgress() {
+  return db.prepare(
+    `SELECT p.user_id, u.name, u.email, p.module_id, p.practice_correct, p.practice_total,
+            p.exam_score, p.exam_total, p.passed, p.updated_at
+       FROM progress p
+       JOIN users u ON u.id = p.user_id
+      ORDER BY p.user_id, p.module_id`,
+  ).all();
+}
+
+export function deleteProgress(userId, moduleId) {
+  return db
+    .prepare('DELETE FROM progress WHERE user_id = ? AND module_id = ?')
+    .run(userId, moduleId).changes > 0;
+}

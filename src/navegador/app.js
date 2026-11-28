@@ -4,10 +4,16 @@ import { renderAuth } from './views/auth.js';
 import { renderHome } from './views/home.js';
 import { renderModule } from './views/lesson.js';
 import { renderExam } from './views/exam.js';
+import { renderAdmin } from './views/admin.js';
 
-/* Roteador por hash: #/ (home), #/m/<id> (aula), #/m/<id>/prova (prova). */
+/* Roteador por hash: #/ (home), #/m/<id> (aula), #/m/<id>/prova (prova),
+   #/admin (painel). O endereço /admin, digitado sem hash, também abre o painel. */
 
-const path = () => location.hash.replace(/^#\/?/, '');
+function path() {
+  const hash = location.hash.replace(/^#\/?/, '');
+  if (hash) return hash;
+  return location.pathname.replace(/\/+$/, '') === '/admin' ? 'admin' : '';
+}
 
 function route() {
   const current = path();
@@ -27,6 +33,13 @@ function route() {
   if (exam) {
     renderRail(exam[1]);
     renderExam(exam[1]);
+    window.scrollTo({ top: 0 });
+    return;
+  }
+
+  if (current === 'admin') {
+    renderRail(null);
+    renderAdmin();
     window.scrollTo({ top: 0 });
     return;
   }

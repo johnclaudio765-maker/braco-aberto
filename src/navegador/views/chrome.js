@@ -35,6 +35,7 @@ export function ensureShell() {
         <div class="rail__user">
           <strong>${esc(state.user.name)}</strong>
           <span>${esc(state.user.church)} · ${esc(state.user.instrument)}</span>
+          ${state.user.isAdmin ? '<a class="rail__user-link" href="#/admin">Painel do administrador</a>' : ''}
           <button type="button" id="logout">Sair da conta</button>
         </div>
       </aside>

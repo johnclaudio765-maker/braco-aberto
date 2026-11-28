@@ -44,6 +44,7 @@ src/
       lesson.js           ← aula do módulo (texto, imagem, violão)
       exercises.js        ← exercícios de fixação
       exam.js             ← prova e resultado
+      admin.js            ← painel /admin (tabelas, edição, exclusão e CSV)
   servidor/               ← JavaScript que roda NO SERVIDOR (Node)
     index.js              ← rotas da API, login, arquivos estáticos
     db/index.js           ← acesso ao banco SQLite
@@ -156,6 +157,27 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
 - Senhas: `scrypt` com sal aleatório (`src/servidor/lib/auth.js`).
 - Sessão: cookie `braco_sessao` assinado com a chave de `data/session.key`.
   Apagar esse arquivo **desloga todo mundo** (as sessões antigas deixam de valer).
+
+### Painel de administração (`/admin`)
+
+Abra `http://127.0.0.1:4173/admin` (ou `#/admin`) **logado com uma conta administradora**.
+A página mostra duas tabelas — **usuários** e **progresso** — com:
+
+- **Editar**: altera nome, igreja, instrumento e e-mail do cadastro.
+- **Excluir**: apaga o cadastro (com todo o progresso) ou uma linha de progresso isolada.
+- **Exportar CSV**: baixa `usuarios.csv` ou `progresso.csv` (separador `;`, com BOM,
+  para abrir direto no Excel em português).
+
+Quem é administrador: a lista de e-mails da variável **`ADMIN_EMAILS`** (separados por
+vírgula). Sem a variável, vale o e-mail padrão definido em `src/servidor/index.js`.
+
+```bash
+ADMIN_EMAILS="voce@exemplo.com,outro@exemplo.com" npm start
+```
+
+As rotas ficam em `src/servidor/index.js` (seção *Administração*) e todas exigem sessão
+válida **e** e-mail na lista; sem isso respondem `401`/`403`. O CSV nunca inclui a senha
+(hash), apenas os campos públicos.
 
 ---
 
