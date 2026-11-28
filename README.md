@@ -16,9 +16,13 @@ npm start        # http://127.0.0.1:4173
 npm run dev      # o mesmo, reiniciando sozinho quando o servidor muda
 ```
 
-- Precisa de **Node 22.5 ou mais novo** (o banco usa `node:sqlite`, que já vem no Node).
+- Precisa de **Node 22.5 ou mais novo** (o `npm start` usa `node --env-file-if-exists`, dessa versão em diante).
 - Para usar outra porta: `PORT=8080 npm start` (no Windows: `set PORT=8080 && npm start`).
-- O banco fica em `data/braco-aberto.sqlite` e é criado sozinho na primeira execução.
+- As variáveis ficam em **`.env`** (não versionado): `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`,
+  `SESSION_SECRET` e `ADMIN_PASSWORD`. Copie de `.env.example` e preencha.
+- **Com** essas variáveis o banco é o **Turso** (SQLite na nuvem). **Sem** elas o site cai
+  num arquivo local `data/braco-aberto.sqlite`, criado sozinho — bom para testar offline.
+- `npm run build` gera `dist/`, a pasta que o Netlify publica.
 
 ---
 
@@ -46,16 +50,28 @@ src/
       exam.js             ← prova e resultado
       admin.js            ← painel /admin (senha, tabelas, edição e backups)
   servidor/               ← JavaScript que roda NO SERVIDOR (Node)
-    index.js              ← rotas da API, login, arquivos estáticos
-    db/index.js           ← acesso ao banco SQLite
-    lib/auth.js           ← senha (scrypt) e cookie de sessão assinado
+    app.js                ← o app Express: rotas da API, login, painel, estáticos
+    index.js              ← só o `listen` do servidor local
+    db/index.js           ← acesso ao banco (@libsql/client — Turso ou arquivo local)
+    lib/auth.js           ← senha (scrypt) e cookies de sessão assinados por HMAC
     lib/assets.js         ← calcula a "versão" dos arquivos (cache automático)
+    lib/shell.js          ← monta o index.html com essa versão (usado também no /admin)
     curriculum/
       index.js            ← monta o currículo, esconde o gabarito, calcula a liberação
       parts.js            ← títulos das 4 partes do curso
       grade.js            ← correção dos exercícios (quiz, texto e casa do violão)
       modules/            ← 26 arquivos, um por módulo + index.js com a ordem
-  sql/schema.sql          ← criação das tabelas (usuarios e progresso)
+  sql/schema.sql          ← criação das tabelas (users e progress)
+```
+
+Fora de `src/` fica a infraestrutura de deploy:
+
+```
+netlify.toml             ← build, pasta publicada e redirecionamentos (/api/* e /admin)
+netlify/functions/api.js ← função que embrulha o Express com serverless-http
+scripts/build-static.mjs ← copia o front-end para dist/ com o HTML já versionado
+scripts/migrate-to-turso.mjs ← copia o banco local para o Turso (uma vez)
+.env.example             ← nomes das variáveis de ambiente (sem valores)
 ```
 
 Fora de `src/`:
@@ -147,16 +163,25 @@ Como o `answer` fica só no servidor, o aluno nunca recebe o gabarito.
 ### Imagens
 `src/images/m-<id>.jpg`, proporção 16:9. O nome tem que bater com o campo `image` do módulo.
 
-### Banco de dados
-- Tabelas em `src/sql/schema.sql` (`users` e `progress`).
-- O arquivo do banco fica em `data/braco-aberto.sqlite` (ignorado pelo Git).
-- **Zerar tudo** (apagar contas e progresso): pare o servidor e apague a pasta `data/`.
-  Na próxima execução ela é recriada vazia.
+### Banco de dados (Turso)
+- Tabelas em `src/sql/schema.sql` (`users` e `progress`). Elas são criadas sozinhas
+  (`CREATE TABLE IF NOT EXISTS`) na primeira consulta de cada processo.
+- O acesso fica todo em `src/servidor/db/index.js`, com `@libsql/client` lendo
+  `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN`. **Todas as funções são assíncronas** —
+  quem chama precisa de `await`.
+- **Zerar tudo** no Turso: `turso db shell <nome-do-banco>` e rode
+  `DELETE FROM progress; DELETE FROM users;`.
+- Local, sem as variáveis: o banco é `data/braco-aberto.sqlite` (ignorado pelo Git).
+  Apagar a pasta `data/` zera contas e progresso na próxima execução.
+- Migrar o banco local para o Turso: `npm run migrate:turso` (idempotente; mantém os
+  mesmos ids e hashes de senha).
 
 ### Senha e sessão
 - Senhas: `scrypt` com sal aleatório (`src/servidor/lib/auth.js`).
-- Sessão: cookie `braco_sessao` assinado com a chave de `data/session.key`.
-  Apagar esse arquivo **desloga todo mundo** (as sessões antigas deixam de valer).
+- Sessão: cookie `braco_sessao` assinado por HMAC com **`SESSION_SECRET`**.
+  Trocar a variável **desloga todo mundo**. Sem ela, cada processo gera uma chave
+  aleatória e avisa no terminal: funciona, mas as sessões caem a cada reinício
+  (no Netlify, a cada cold start) — por isso ela é obrigatória no deploy.
 
 ### Painel de administração (`/admin`)
 
@@ -169,8 +194,8 @@ terminal quando ela está em uso). Trocar é só reiniciar com a variável:
 ADMIN_PASSWORD="sua-senha-forte" npm start
 ```
 
-A sessão do painel é o cookie `braco_admin`, assinado com o mesmo HMAC de
-`data/session.key` que o login normal, e dura 8 horas. Ela é independente da conta
+A sessão do painel é o cookie `braco_admin`, assinado com o mesmo `SESSION_SECRET`
+do login normal, e dura 8 horas. Ela é independente da conta
 do aluno: quem tem a senha entra, mesmo sem sessão de aluno.
 
 O painel tem duas abas:
@@ -183,34 +208,76 @@ O painel tem duas abas:
   do módulo. Permite *Editar* acertos, nota e situação na própria tabela, *Excluir*
   (com confirmação) e *+ Novo registro* (escolhe aluno e módulo).
 
-No topo ficam as exportações: **Exportar JSON** (`users` + `progress` num `.json`),
-**Baixar banco (.sqlite)** — roda `PRAGMA wal_checkpoint(TRUNCATE)` antes de enviar
-`data/braco-aberto.sqlite`, então nada recente fica preso no arquivo `-wal` — e os
-dois **CSV** (separador `;`, com BOM, abrem direto no Excel em português).
+No topo ficam as exportações: **Exportar JSON** (`users` + `progress` num `.json`, o
+backup oficial quando o banco está no Turso), os dois **CSV** (separador `;`, com BOM,
+abrem direto no Excel em português) e, **só no modo local**, **Baixar banco (.sqlite)**
+— que roda `PRAGMA wal_checkpoint(TRUNCATE)` antes de enviar `data/braco-aberto.sqlite`,
+para nada recente ficar preso no `-wal`.
 
 As consultas SQL ficam em `src/servidor/db/index.js` e as rotas em
-`src/servidor/index.js` (seção *Administração*). Todas as rotas `/api/admin/*`
+`src/servidor/app.js` (seção *Administração*). Todas as rotas `/api/admin/*`
 (exceto `session`, `login` e `logout`) respondem `401` sem o cookie de
 administrador, e nenhuma devolve o `password_hash`.
 
 ---
 
-## 5. Problemas comuns e como consertar
+## 5. Publicar no Netlify
+
+O deploy usa **Netlify Functions** para o Express e **Turso** para o banco.
+
+1. **Crie o banco no Turso** (se ainda não existe) e pegue URL e token:
+
+   ```bash
+   turso db create braco-aberto
+   turso db show braco-aberto --url
+   turso db tokens create braco-aberto
+   ```
+
+2. **Cadastre as variáveis no Netlify** (Site settings → Environment variables):
+   `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET` (string longa e aleatória)
+   e `ADMIN_PASSWORD` (senha do painel). Os valores usados nos testes estão no `.env`
+   local — copie de lá, ele não vai para o Git.
+
+3. **Conecte o repositório** no Netlify (Add new site → Import from GitHub). O
+   `netlify.toml` já traz tudo: `npm run build` gera `dist/`, que é publicada, e as
+   funções saem de `netlify/functions`.
+
+4. Depois do primeiro deploy, abra `/admin` para conferir o painel.
+
+O que o `netlify.toml` faz:
+
+| regra | o que acontece |
+|---|---|
+| `publish = "dist"` | HTML, CSS, imagens e JS do navegador saem do CDN (sem custo de função) |
+| `/api/*` → `/.netlify/functions/api/:splat` | todas as rotas da API vão para o Express |
+| `/admin` → `/.netlify/functions/api` | o painel recebe o mesmo HTML do site |
+| `/*` → `/index.html` | o roteador do navegador resolve o resto |
+
+Dois detalhes do modo nuvem:
+
+- **Sessões** dependem de `SESSION_SECRET`. Sem ela, cada cold start invalida os cookies.
+- **Baixar banco (.sqlite)** só existe no modo local (arquivo). No Turso o botão some:
+  use *Exportar JSON* para guardar um retrato dos dados.
+
+---
+
+## 6. Problemas comuns e como consertar
 
 | sintoma | causa provável | conserto |
 |---|---|---|
 | Tela antiga, texto `undefined` ou layout velho | cache do navegador | recarregue com `Ctrl + F5`. O site já gera versão nova sozinho a cada alteração de CSS/JS |
 | `EADDRINUSE` ao iniciar | já existe outro servidor na porta | feche o outro ou use `PORT=4200 npm start` |
 | `Cannot find module` / erro de import | caminho de arquivo mudou | confira o caminho em `src/` e o import correspondente |
-| Erro `node:sqlite` não encontrado | Node antigo | instale Node 22.5+ (`node -v`) |
-| Login não entra / senha esquecida | — | pare o servidor, apague `data/` e cadastre de novo |
+| Erro de conexão com o Turso (`fetch failed`) | URL ou token errados | confira `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` no `.env` e no Netlify |
+| Login não entra / senha esquecida | — | no painel `/admin`, use *Redefinir senha* (local: apagar `data/` também resolve) |
+| Todos deslogados depois de um deploy | `SESSION_SECRET` mudou ou não existe | defina a variável e não troque mais |
 | Módulo não abre mesmo com 7 acertos | prova de outro módulo pendente | a ordem é a de `modules/index.js`; veja a barra lateral |
 | Braço do violão cortado no celular | é intencional | a barra rola na horizontal; para caber tudo, reduza `--frets` em `renderFretboard` |
 | Imagem do módulo não aparece | nome/arquivo diferente | o campo `image` deve ser `/images/m-<id>.jpg` e o arquivo deve existir |
 
 ---
 
-## 6. O que já foi feito (histórico curto)
+## 7. O que já foi feito (histórico curto)
 
 - 26 módulos com teoria, violão interativo, 4 exercícios e prova de 10 questões (260 questões).
 - Bloqueio progressivo validado no servidor; nenhuma resposta certa vai para o navegador.
@@ -221,3 +288,4 @@ administrador, e nenhuma devolve o `password_hash`.
 - Cache-busting automático (hash do conteúdo) no lugar de `?v=` manual.
 - Projeto reunido em `src/`, layout mais compacto no desktop e pontos de quebra para tablet e celular.
 - Remoção da pasta `.agents` (arquivos de skills) do repositório.
+- Banco migrado para **Turso** (`@libsql/client`) e deploy no **Netlify** com Functions.

@@ -6,6 +6,9 @@ import { api, esc } from '../lib/core.js';
    Toda a conversa com o banco passa por /api/admin/* (protegidas por cookie). */
 
 let panel = { users: [], progress: [], modules: [] };
+// 'local' (arquivo .sqlite) ou 'turso' (nuvem): decide se o botão de baixar o
+// arquivo do banco aparece — no Turso não existe arquivo para enviar.
+let database = 'local';
 let tab = 'users';
 // O que está aberto para edição: { kind, id } — kind: user | password |
 // progress | new-progress. id é o número do usuário ou "userId|moduleId".
@@ -23,7 +26,9 @@ export async function renderAdmin() {
 
   let authenticated = false;
   try {
-    ({ authenticated } = await api('/api/admin/session'));
+    const session = await api('/api/admin/session');
+    authenticated = session.authenticated;
+    database = session.database ?? 'local';
   } catch {
     authenticated = false;
   }
@@ -114,11 +119,14 @@ function draw() {
         <div>
           <p class="kicker">Administração</p>
           <h1>Banco de dados</h1>
-          <p class="admin-page__sub">${users.length} cadastro(s) · ${progress.length} linha(s) de progresso · <code>data/braco-aberto.sqlite</code></p>
+          <p class="admin-page__sub">${users.length} cadastro(s) · ${progress.length} linha(s) de progresso ·
+            <code>${database === 'local' ? 'data/braco-aberto.sqlite' : 'Turso (nuvem)'}</code></p>
         </div>
         <div class="admin-page__tools">
           <a class="btn btn--ghost" href="/api/admin/export/json" download>Exportar JSON</a>
-          <a class="btn btn--ghost" href="/api/admin/export/sqlite" download>Baixar banco (.sqlite)</a>
+          ${database === 'local'
+            ? '<a class="btn btn--ghost" href="/api/admin/export/sqlite" download>Baixar banco (.sqlite)</a>'
+            : ''}
           <a class="chip" href="/api/admin/export/users" download>CSV usuários</a>
           <a class="chip" href="/api/admin/export/progress" download>CSV progresso</a>
           <a class="chip" href="#/">Voltar ao site</a>
@@ -138,8 +146,10 @@ function draw() {
       ${tab === 'users' ? usersSection(users) : progressSection(progress)}
 
       <p class="admin__hint">
-        Excluir um usuário apaga também todo o progresso dele. O backup em JSON guarda os cadastros sem as senhas;
-        o download do <code>.sqlite</code> roda <code>PRAGMA wal_checkpoint(TRUNCATE)</code> antes de enviar o arquivo.
+        Excluir um usuário apaga também todo o progresso dele. O backup em JSON guarda os cadastros sem as senhas.
+        ${database === 'local'
+          ? 'O download do <code>.sqlite</code> roda <code>PRAGMA wal_checkpoint(TRUNCATE)</code> antes de enviar o arquivo.'
+          : 'O banco está no Turso (nuvem), então não existe arquivo <code>.sqlite</code> para baixar: use o JSON como backup.'}
       </p>
     </div>`;
 

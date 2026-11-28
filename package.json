@@ -4,15 +4,19 @@
   "private": true,
   "description": "Braço Aberto — site de aprendizado de teoria musical aplicada ao violão",
   "type": "module",
-  "main": "server/index.js",
+  "main": "src/servidor/index.js",
   "scripts": {
-    "start": "node src/servidor/index.js",
-    "dev": "node --watch src/servidor/index.js"
+    "start": "node --env-file-if-exists=.env src/servidor/index.js",
+    "dev": "node --env-file-if-exists=.env --watch src/servidor/index.js",
+    "build": "node scripts/build-static.mjs",
+    "migrate:turso": "node --env-file-if-exists=.env scripts/migrate-to-turso.mjs"
   },
   "engines": {
     "node": ">=22.5"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "@libsql/client": "^0.18.0",
+    "express": "^4.21.2",
+    "serverless-http": "^4.0.0"
   }
 }

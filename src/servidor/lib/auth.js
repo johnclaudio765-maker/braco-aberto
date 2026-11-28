@@ -1,26 +1,26 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, '..', '..', '..', 'data');
-const secretFile = path.join(dataDir, 'session.key');
+/* ------------------------------------------------------------------ */
+/* Chave de assinatura                                                 */
+/* ------------------------------------------------------------------ */
 
-function loadSecret() {
-  fs.mkdirSync(dataDir, { recursive: true });
-  try {
-    const value = fs.readFileSync(secretFile, 'utf8').trim();
-    if (value.length >= 32) return value;
-  } catch {
-    /* primeira execução */
+// A chave vem de SESSION_SECRET (obrigatória no Netlify, onde não existe pasta
+// data/ persistente). Sem a variável, geramos uma chave aleatória para este
+// processo: continua segura, mas as sessões caem quando o servidor reinicia.
+function resolveSecret() {
+  const fromEnv = String(process.env.SESSION_SECRET ?? '').trim();
+  if (fromEnv.length >= 16) return fromEnv;
+  if (fromEnv) {
+    console.warn('[auth] SESSION_SECRET tem menos de 16 caracteres — use uma chave longa.');
   }
-  const fresh = crypto.randomBytes(48).toString('hex');
-  fs.writeFileSync(secretFile, fresh, 'utf8');
-  return fresh;
+  console.warn(
+    '[auth] SESSION_SECRET não definida: usando uma chave aleatória só deste processo. ' +
+      'Defina a variável no Netlify (Site settings → Environment variables) para as sessões durarem.',
+  );
+  return crypto.randomBytes(48).toString('hex');
 }
 
-const SECRET = loadSecret();
+const SECRET = resolveSecret();
 const COOKIE_NAME = 'braco_sessao';
 const SESSION_DAYS = 30;
 
