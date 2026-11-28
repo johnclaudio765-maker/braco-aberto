@@ -36,6 +36,7 @@ import {
   deleteProgress,
   findProgress,
   setUserPassword,
+  saveUserProfile,
   saveProgressRecord,
   checkpointDatabase,
   dbPath,
@@ -54,7 +55,9 @@ import { rootDir } from './lib/paths.js';
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '128kb' }));
+// 1 MB por causa da foto do perfil: o navegador reduz a imagem antes de enviar,
+// mas o data URL em base64 ainda ocupa bem mais que o JSON comum da API.
+app.use(express.json({ limit: '1mb' }));
 
 // O Express 4 não captura erros de handlers async: este atalho manda a falha
 // para o tratador de erros do fim do arquivo em vez de deixar a requisição presa.
@@ -71,6 +74,8 @@ function publicUser(user) {
     instrument: user.instrument,
     church: user.church,
     email: user.email,
+    avatar: user.avatar ?? null,
+    bio: user.bio ?? '',
   };
 }
 
@@ -174,6 +179,73 @@ app.post('/api/auth/password', requireAuth, route(async (req, res) => {
   await setUserPassword(req.user.id, hashPassword(next));
   res.set('Cache-Control', 'no-store');
   res.json({ ok: true, message: 'Senha atualizada. Use a senha nova no próximo acesso.' });
+}));
+
+// Mesma troca, feita de fora da conta (tela de login): pede o e-mail e a senha
+// atual, então continua exigindo que a pessoa saiba a senha de hoje. A resposta
+// é sempre a mesma para e-mail inexistente e senha errada, para não revelar
+// quais e-mails estão cadastrados.
+app.post('/api/auth/password-change', route(async (req, res) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+  const current = String(req.body?.currentPassword ?? '');
+  const next = String(req.body?.newPassword ?? '');
+  const confirm = String(req.body?.confirmPassword ?? '');
+
+  const errors = {};
+  if (!EMAIL_RE.test(email)) errors.email = 'Informe o e-mail da sua conta.';
+
+  const user = errors.email ? null : await findUserByEmail(email);
+  if (!errors.email && (!user || !verifyPassword(current, user.password_hash))) {
+    errors.currentPassword = 'E-mail ou senha atual não confere.';
+  }
+  if (next.length < 8) {
+    errors.newPassword = 'A nova senha precisa ter pelo menos 8 caracteres.';
+  } else if (next === current) {
+    errors.newPassword = 'Escolha uma senha diferente da atual.';
+  }
+  if (next !== confirm) {
+    errors.confirmPassword = 'Repita a nova senha igualzinha.';
+  }
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'invalid_fields', message: 'Confira os campos destacados.', errors });
+  }
+
+  await setUserPassword(user.id, hashPassword(next));
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, message: 'Senha alterada. Entre com a senha nova.' });
+}));
+
+/* ------------------------------------------------------------------ */
+/* Perfil: foto e biografia                                            */
+/* ------------------------------------------------------------------ */
+
+// A foto chega como data URL já redimensionada no navegador (o servidor não tem
+// processamento de imagem). Guardar no banco evita depender de disco, que a
+// função do Netlify não tem. O limite é só uma trava de tamanho.
+const AVATAR_DATA_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+const MAX_AVATAR_LENGTH = 700000;
+const MAX_BIO_LENGTH = 300;
+
+app.post('/api/auth/profile', requireAuth, route(async (req, res) => {
+  const bio = String(req.body?.bio ?? '').trim();
+  const avatar = String(req.body?.avatar ?? '').trim();
+
+  const errors = {};
+  if (bio.length > MAX_BIO_LENGTH) {
+    errors.bio = `A biografia pode ter no máximo ${MAX_BIO_LENGTH} caracteres.`;
+  }
+  if (avatar && !AVATAR_DATA_RE.test(avatar)) {
+    errors.avatar = 'A foto precisa ser uma imagem PNG, JPEG ou WebP.';
+  } else if (avatar.length > MAX_AVATAR_LENGTH) {
+    errors.avatar = 'A foto ficou grande demais. Escolha outra imagem.';
+  }
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'invalid_fields', message: 'Confira os campos destacados.', errors });
+  }
+
+  const user = await saveUserProfile(req.user.id, { bio, avatar: avatar || null });
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, message: 'Perfil atualizado.', user: publicUser(user) });
 }));
 
 /* ------------------------------------------------------------------ */

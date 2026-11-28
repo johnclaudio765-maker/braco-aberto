@@ -242,6 +242,24 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .auth__switch { margin-top: 20px; font-size: 0.9rem; color: var(--muted); }
 .auth__switch a { color: var(--brand); font-weight: 600; }
 
+/* Atalhos embaixo do formulário: troca de senha e atendimento pelo WhatsApp. */
+.auth__extras { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.auth__toggle {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 7px;
+  padding: 8px 12px; font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer;
+}
+.auth__toggle:hover { border-color: var(--beige-300); color: var(--brand-700); }
+.auth__toggle[aria-expanded="true"] { border-color: var(--brand); color: var(--brand); }
+
+.auth__extra {
+  margin-top: 14px; padding: 16px 18px;
+  border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface);
+}
+.auth__extra h2 { font-size: 1.02rem; }
+.auth__extra-lede { color: var(--muted); font-size: 0.86rem; margin-top: 6px; max-width: 46ch; }
+.auth__extra .auth__form { margin-top: 14px; }
+.auth__extra .btn { justify-self: start; }
+
 .auth__media {
   position: relative; overflow: hidden;
   background: var(--beige);
@@ -758,6 +776,31 @@ body.is-admin code { color: #86efac; }
   background: linear-gradient(180deg, var(--beige) 0%, var(--bg-2) 64%);
 }
 .settings__card--admin code { background: rgba(255, 255, 255, 0.7); padding: 1px 5px; border-radius: 4px; }
+
+/* Perfil: foto redonda com a inicial de reserva e a biografia curta. */
+.profile__photo { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.profile__avatar {
+  width: 78px; height: 78px; flex: none; border-radius: 50%;
+  border: 1px solid var(--beige-300); background: var(--beige) center/cover no-repeat;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 1.7rem; color: var(--brand-700);
+}
+.profile__photo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.profile__file { max-width: 100%; font-size: 0.82rem; padding: 7px; }
+label.btn { cursor: pointer; }
+
+/* Foto do perfil na barra lateral. */
+.rail__identity { display: flex; align-items: center; gap: 9px; }
+.rail__avatar {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  object-fit: cover; border: 1px solid var(--beige-300); background: var(--bg-2);
+}
+.rail__avatar--empty {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--display); font-size: 0.95rem; color: var(--brand-700);
+}
+.rail__who { min-width: 0; }
+.rail__who strong, .rail__who span { display: block; }
 
 .support__row { display: grid; gap: 14px; max-width: 500px; }
 textarea.input { min-height: 132px; resize: vertical; line-height: 1.55; }

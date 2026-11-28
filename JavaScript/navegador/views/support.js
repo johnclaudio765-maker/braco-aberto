@@ -1,10 +1,8 @@
-import { clearFieldErrors, esc, showFieldErrors, state } from '../lib/core.js';
+import { clearFieldErrors, esc, showFieldErrors, state, whatsAppUrl } from '../lib/core.js';
 import { setTopbar } from './chrome.js';
 
 /* Atendimento pelo WhatsApp: o formulário não envia nada para o servidor, ele
    só monta a mensagem e abre o wa.me com nome, e-mail e o problema relatado. */
-
-const WHATSAPP_NUMBER = '5581973207240';
 
 export function renderSupport() {
   document.title = 'Atendimento — Braço Aberto';
@@ -92,7 +90,7 @@ function bindSupportForm() {
       mensagem,
     ].join('\n');
 
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(texto)}`;
+    const url = whatsAppUrl(texto);
     window.open(url, '_blank', 'noopener');
 
     status.innerHTML = `

@@ -101,10 +101,32 @@ async function createSchema() {
   for (const statement of statements) await db.execute(statement);
 }
 
+// Bancos criados antes do perfil (foto e biografia) não têm as colunas: o
+// CREATE TABLE IF NOT EXISTS não altera tabela existente. Aqui cada coluna nova
+// é adicionada uma vez; o teste é a própria consulta, que vale no arquivo local
+// e no Turso (PRAGMA table_info não é confiável no servidor remoto).
+const USER_COLUMNS = [
+  { name: 'avatar', type: 'TEXT' },
+  { name: 'bio', type: 'TEXT' },
+];
+
+async function ensureUserColumns() {
+  for (const column of USER_COLUMNS) {
+    try {
+      await db.execute(`SELECT ${column.name} FROM users LIMIT 1`);
+    } catch (error) {
+      if (!/no such column/i.test(String(error?.message ?? ''))) throw error;
+      await db.execute(`ALTER TABLE users ADD COLUMN ${column.name} ${column.type}`);
+    }
+  }
+}
+
 let schemaPromise = null;
 
 export function ready() {
-  schemaPromise ??= createSchema().catch((error) => {
+  schemaPromise ??= createSchema()
+    .then(ensureUserColumns)
+    .catch((error) => {
     schemaPromise = null;
     throw error;
   });
@@ -142,6 +164,12 @@ export async function createUser({ name, instrument, church, email, passwordHash
     [name, instrument, church, String(email).toLowerCase(), passwordHash],
   );
   return findUserById(Number(result.lastInsertRowid));
+}
+
+// Foto (data URL já reduzida no navegador) e biografia curta do perfil.
+export async function saveUserProfile(id, { avatar, bio }) {
+  await run('UPDATE users SET avatar = ?, bio = ? WHERE id = ?', [avatar ?? null, bio ?? null, id]);
+  return findUserById(id);
 }
 
 export async function findUserByEmail(email) {

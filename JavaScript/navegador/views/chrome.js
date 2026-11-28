@@ -33,8 +33,7 @@ export function ensureShell() {
         <nav class="rail__nav" id="rail-nav" aria-label="Trilha de módulos"></nav>
 
         <div class="rail__user">
-          <strong>${esc(state.user.name)}</strong>
-          <span>${esc(state.user.church)} · ${esc(state.user.instrument)}</span>
+          ${identityHtml()}
           <div class="rail__links">
             <a href="#/configuracoes">Configurações</a>
             <a href="#/suporte">Suporte</a>
@@ -81,6 +80,30 @@ export function ensureShell() {
     location.hash = '#/entrar';
     location.reload();
   });
+}
+
+// Nome, igreja e foto de quem está logado. A foto (quando existe) vem do
+// perfil; sem ela aparece a inicial do nome.
+export function identityHtml() {
+  const avatar = state.user?.avatar;
+  const initial = esc(String(state.user?.name ?? '?').trim().charAt(0).toUpperCase());
+  return `
+    <div class="rail__identity" id="rail-identity">
+      ${avatar
+        ? `<img class="rail__avatar" src="${esc(avatar)}" alt="">`
+        : `<span class="rail__avatar rail__avatar--empty" aria-hidden="true">${initial}</span>`}
+      <div class="rail__who">
+        <strong>${esc(state.user.name)}</strong>
+        <span>${esc(state.user.church)} · ${esc(state.user.instrument)}</span>
+      </div>
+    </div>`;
+}
+
+// Depois de salvar o perfil, a barra lateral passa a mostrar a foto nova sem
+// recarregar a página (os cliques da barra continuam ligados).
+export function refreshRailUser() {
+  const box = document.getElementById('rail-identity');
+  if (box) box.outerHTML = identityHtml();
 }
 
 export function closeRail() {

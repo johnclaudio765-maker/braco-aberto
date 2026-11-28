@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
   church        TEXT NOT NULL,
   email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
   password_hash TEXT NOT NULL,
+  avatar        TEXT,
+  bio           TEXT,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

@@ -12,6 +12,14 @@ export const state = {
 
 export const INSTRUMENTS = ['Violão', 'Guitarra', 'Violão e guitarra', 'Teclado', 'Baixo', 'Outro'];
 
+// Atendimento pelo WhatsApp: o link é montado aqui para as telas usarem o mesmo
+// número e o mesmo formato de mensagem.
+export const WHATSAPP_NUMBER = '5581973207240';
+
+export function whatsAppUrl(texto) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(texto)}`;
+}
+
 export async function api(path, options = {}) {
   const response = await fetch(path, {
     ...options,
