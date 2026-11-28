@@ -20,6 +20,8 @@ npm run dev      # o mesmo, reiniciando sozinho quando o servidor muda
 - Para usar outra porta: `PORT=8080 npm start` (no Windows: `set PORT=8080 && npm start`).
 - As variáveis ficam em **`.env`** (não versionado): `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`,
   `SESSION_SECRET` e `ADMIN_PASSWORD`. Copie de `.env.example` e preencha.
+  Valor com `#` (ou espaço) precisa de aspas no `.env`: `ADMIN_PASSWORD="minha#senha"` —
+  sem aspas o Node entende o resto da linha como comentário. No Netlify isso não acontece.
 - **Com** essas variáveis o banco é o **Turso** (SQLite na nuvem). **Sem** elas o site cai
   num arquivo local `data/braco-aberto.sqlite`, criado sozinho — bom para testar offline.
 - `npm run build` gera `dist/`, a pasta que o Netlify publica.
