@@ -88,8 +88,10 @@ export function isUnlocked(moduleId, progress) {
   return Boolean(progress?.[previous]?.passed);
 }
 
-export function unlockMap(progress) {
+// `fullAccess` abre todos os módulos de uma vez (conta do dono do curso): o
+// mapa continua existindo, só não depende da aprovação no módulo anterior.
+export function unlockMap(progress, { fullAccess = false } = {}) {
   const map = {};
-  for (const id of order) map[id] = isUnlocked(id, progress);
+  for (const id of order) map[id] = fullAccess || isUnlocked(id, progress);
   return map;
 }

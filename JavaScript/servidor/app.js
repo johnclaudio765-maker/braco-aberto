@@ -42,6 +42,7 @@ import {
   dbPath,
   dbMode,
 } from './db/index.js';
+import { hasFullAccess } from './lib/access.js';
 import { renderShell } from './lib/shell.js';
 import { rootDir } from './lib/paths.js';
 
@@ -89,6 +90,11 @@ const requireAuth = route(async (req, res, next) => {
   return next();
 });
 
+// Mapa de módulos abertos para um usuário: a conta do dono do curso (ver
+// lib/access.js) recebe todos liberados; as outras seguem a ordem das provas.
+const unlocksFor = (user, progress) =>
+  unlockMap(progress, { fullAccess: hasFullAccess(user?.email) });
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
 /* ------------------------------------------------------------------ */
@@ -122,7 +128,7 @@ app.post('/api/auth/register', route(async (req, res) => {
 
   const user = await createUser({ name, instrument, church, email, passwordHash: hashPassword(password) });
   res.setHeader('Set-Cookie', createSessionCookie(user.id));
-  res.status(201).json({ user: publicUser(user), progress: {}, unlocks: unlockMap({}) });
+  res.status(201).json({ user: publicUser(user), progress: {}, unlocks: unlocksFor(user, {}) });
 }));
 
 app.post('/api/auth/login', route(async (req, res) => {
@@ -134,7 +140,7 @@ app.post('/api/auth/login', route(async (req, res) => {
   }
   res.setHeader('Set-Cookie', createSessionCookie(user.id));
   const progress = await listProgress(user.id);
-  res.json({ user: publicUser(user), progress, unlocks: unlockMap(progress) });
+  res.json({ user: publicUser(user), progress, unlocks: unlocksFor(user, progress) });
 }));
 
 app.post('/api/auth/logout', (_req, res) => {
@@ -150,7 +156,7 @@ app.get('/api/auth/me', route(async (req, res) => {
   const user = id ? await findUserById(id) : null;
   if (!user) return res.json({ user: null, progress: {}, unlocks: {} });
   const progress = await listProgress(user.id);
-  res.json({ user: publicUser(user), progress, unlocks: unlockMap(progress) });
+  res.json({ user: publicUser(user), progress, unlocks: unlocksFor(user, progress) });
 }));
 
 // Troca de senha pelo próprio aluno: confere a senha atual antes de gravar a
@@ -273,7 +279,7 @@ app.get('/api/curriculum', requireAuth, (_req, res) => {
 app.get('/api/progress', requireAuth, route(async (req, res) => {
   const progress = await listProgress(req.user.id);
   res.set('Cache-Control', 'no-store');
-  res.json({ progress, unlocks: unlockMap(progress) });
+  res.json({ progress, unlocks: unlocksFor(req.user, progress) });
 }));
 
 app.post('/api/check', requireAuth, (req, res) => {
@@ -312,7 +318,7 @@ app.post('/api/exam/submit', requireAuth, route(async (req, res) => {
   if (!module) return res.status(404).json({ error: 'module_not_found', message: 'Módulo inexistente.' });
 
   const progress = await listProgress(req.user.id);
-  if (!isUnlocked(moduleId, progress)) {
+  if (!isUnlocked(moduleId, progress) && !hasFullAccess(req.user.email)) {
     return res.status(403).json({
       error: 'locked',
       message: 'Conclua e seja aprovado no módulo anterior para liberar esta prova.',
@@ -349,7 +355,7 @@ app.post('/api/exam/submit', requireAuth, route(async (req, res) => {
     passed,
     results,
     progress: updated,
-    unlocks: unlockMap(updated),
+    unlocks: unlocksFor(req.user, updated),
   });
 }));
 
