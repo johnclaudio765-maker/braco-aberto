@@ -1,0 +1,235 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  getCurriculum,
+  findModule,
+  findExercise,
+  findExam,
+  moduleIds,
+  isUnlocked,
+  unlockMap,
+} from './curriculum/index.js';
+import { gradeExercise } from './grade.js';
+import {
+  createSessionCookie,
+  clearSessionCookie,
+  sessionUserId,
+  hashPassword,
+  verifyPassword,
+} from './auth.js';
+import {
+  createUser,
+  findUserByEmail,
+  findUserById,
+  listProgress,
+  savePractice,
+  saveExam,
+} from './db.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(__dirname, '..', 'public');
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '128kb' }));
+
+/* ------------------------------------------------------------------ */
+/* Sessão                                                              */
+/* ------------------------------------------------------------------ */
+
+function publicUser(user) {
+  return { id: user.id, name: user.name, instrument: user.instrument, church: user.church, email: user.email };
+}
+
+function requireAuth(req, res, next) {
+  const id = sessionUserId(req);
+  const user = id ? findUserById(id) : null;
+  if (!user) {
+    return res.status(401).json({ error: 'unauthorized', message: 'Entre na sua conta para acessar o conteúdo.' });
+  }
+  req.user = user;
+  return next();
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+/* ------------------------------------------------------------------ */
+/* Cadastro e login                                                    */
+/* ------------------------------------------------------------------ */
+
+app.post('/api/auth/register', (req, res) => {
+  const body = req.body ?? {};
+  const name = String(body.name ?? '').trim();
+  const instrument = String(body.instrument ?? '').trim();
+  const church = String(body.church ?? '').trim();
+  const email = String(body.email ?? '').trim().toLowerCase();
+  const password = String(body.password ?? '');
+
+  const errors = {};
+  if (name.length < 2) errors.name = 'Informe seu nome completo.';
+  if (instrument.length < 2) errors.instrument = 'Escolha seu instrumento.';
+  if (church.length < 2) errors.church = 'Informe o nome da igreja.';
+  if (!EMAIL_RE.test(email)) errors.email = 'Informe um e-mail válido.';
+  if (password.length < 8) errors.password = 'A senha precisa de pelo menos 8 caracteres.';
+  if (Object.keys(errors).length) {
+    return res.status(400).json({ error: 'invalid_fields', message: 'Confira os campos destacados.', errors });
+  }
+  if (findUserByEmail(email)) {
+    return res.status(409).json({
+      error: 'email_taken',
+      message: 'Este e-mail já está cadastrado. Faça login.',
+      errors: { email: 'E-mail já cadastrado.' },
+    });
+  }
+
+  const user = createUser({ name, instrument, church, email, passwordHash: hashPassword(password) });
+  res.setHeader('Set-Cookie', createSessionCookie(user.id));
+  res.status(201).json({ user: publicUser(user), progress: {}, unlocks: unlockMap({}) });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase();
+  const password = String(req.body?.password ?? '');
+  const user = findUserByEmail(email);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    return res.status(401).json({ error: 'bad_credentials', message: 'E-mail ou senha incorretos.' });
+  }
+  res.setHeader('Set-Cookie', createSessionCookie(user.id));
+  const progress = listProgress(user.id);
+  res.json({ user: publicUser(user), progress, unlocks: unlockMap(progress) });
+});
+
+app.post('/api/auth/logout', (_req, res) => {
+  res.setHeader('Set-Cookie', clearSessionCookie());
+  res.json({ ok: true });
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  const progress = listProgress(req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ user: publicUser(req.user), progress, unlocks: unlockMap(progress) });
+});
+
+/* ------------------------------------------------------------------ */
+/* Conteúdo                                                            */
+/* ------------------------------------------------------------------ */
+
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, modules: moduleIds().length });
+});
+
+app.get('/api/curriculum', requireAuth, (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(getCurriculum());
+});
+
+app.get('/api/progress', requireAuth, (req, res) => {
+  const progress = listProgress(req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ progress, unlocks: unlockMap(progress) });
+});
+
+app.post('/api/check', requireAuth, (req, res) => {
+  const { moduleId, exerciseId, response } = req.body ?? {};
+  if (typeof moduleId !== 'string' || typeof exerciseId !== 'string') {
+    return res.status(400).json({ error: 'invalid_request', message: 'Informe módulo e exercício.' });
+  }
+  const exercise = findExercise(moduleId, exerciseId);
+  if (!exercise) {
+    return res.status(404).json({ error: 'exercise_not_found', message: 'Exercício inexistente.' });
+  }
+  res.json({ correct: gradeExercise(exercise, response), explanation: exercise.explain ?? null });
+});
+
+app.put('/api/practice', requireAuth, (req, res) => {
+  const { moduleId, correct, total } = req.body ?? {};
+  const module = findModule(String(moduleId ?? ''));
+  if (!module) return res.status(404).json({ error: 'module_not_found', message: 'Módulo inexistente.' });
+  const right = Number(correct);
+  const all = Number(total);
+  if (!Number.isFinite(right) || !Number.isFinite(all) || right < 0 || all <= 0 || right > all) {
+    return res.status(400).json({ error: 'invalid_score', message: 'Placar inválido.' });
+  }
+  savePractice(req.user.id, module.id, Math.round(right), Math.round(all));
+  res.json({ progress: listProgress(req.user.id) });
+});
+
+/* ------------------------------------------------------------------ */
+/* Prova do módulo                                                     */
+/* ------------------------------------------------------------------ */
+
+app.post('/api/exam/submit', requireAuth, (req, res) => {
+  const moduleId = String(req.body?.moduleId ?? '');
+  const answers = req.body?.answers ?? {};
+  const module = findModule(moduleId);
+  if (!module) return res.status(404).json({ error: 'module_not_found', message: 'Módulo inexistente.' });
+
+  const progress = listProgress(req.user.id);
+  if (!isUnlocked(moduleId, progress)) {
+    return res.status(403).json({
+      error: 'locked',
+      message: 'Conclua e seja aprovado no módulo anterior para liberar esta prova.',
+    });
+  }
+
+  const exam = findExam(moduleId);
+  if (!exam) return res.status(404).json({ error: 'exam_not_found', message: 'Prova inexistente.' });
+
+  const results = exam.map((question) => {
+    const given = answers[question.id];
+    const correct = Number(given) === question.answer;
+    return {
+      id: question.id,
+      given: Number.isFinite(Number(given)) ? Number(given) : null,
+      correct,
+      answer: question.answer,
+      explain: question.explain ?? null,
+    };
+  });
+
+  const score = results.filter((item) => item.correct).length;
+  const total = exam.length;
+  const passScore = Math.ceil(total * 0.7);
+  const passed = score >= passScore;
+
+  saveExam(req.user.id, moduleId, score, total);
+  const updated = listProgress(req.user.id);
+
+  res.json({
+    score,
+    total,
+    passScore,
+    passed,
+    results,
+    progress: updated,
+    unlocks: unlockMap(updated),
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Arquivos estáticos                                                  */
+/* ------------------------------------------------------------------ */
+
+// Imagens podem ser cacheadas; HTML, CSS e JS sempre revalidam (evita UI velha).
+app.use('/images', express.static(path.join(publicDir, 'images'), { maxAge: '7d' }));
+app.use(express.static(publicDir, { maxAge: 0, etag: true }));
+
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+  res.sendFile(path.join(publicDir, 'index.html'));
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'not_found', message: 'Rota não encontrada.' });
+});
+
+const port = Number(process.env.PORT ?? 4173) || 4173;
+const host = process.env.HOST ?? '127.0.0.1';
+
+app.listen(port, host, () => {
+  const totals = getCurriculum().totals;
+  console.log(
+    `Braço Aberto em http://${host}:${port} — ${totals.modules} módulos, ${totals.exercises} exercícios, ${totals.examQuestions} questões de prova`,
+  );
+});
