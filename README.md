@@ -110,14 +110,24 @@ para `CSS/`, `JavaScript/navegador/` e `Imagens/`. Já o código do servidor e o
 ## 4. Onde mexer em cada coisa
 
 ### Cores, fontes e cantos
-Tudo em `CSS/app.css`, no bloco `:root` do começo:
+A paleta vem da marca: **bege** (papel), **vermelho** (vinho do logo) e **prata**,
+sobre neutros claros. Tudo em `CSS/app.css`, no bloco `:root` do começo:
 
 ```css
---bg, --surface, --text, --muted     → fundo, cartões, texto e texto secundário
---leaf, --leaf-soft, --leaf-deep     → os verdes (destaque, hover, bordas)
+--bg, --surface, --text, --muted     → fundo (slate-50), cartões brancos, texto e texto secundário
+--brand, --brand-600, --brand-50     → o vermelho do logo (botões, destaques, links)
+--beige, --beige-200, --beige-300    → o bege do papel (fundos suaves, bordas, braço do violão)
+--silver-100/200/300                 → o prata (cordas, tarraxas, linhas)
 --display / --text-font              → fontes de título e de texto
 --radius                             → arredondamento dos cartões
 ```
+
+O **Tailwind CSS** entra por CDN no `HTML/index.html` (front-end estático, sem build de
+CSS), com `preflight` desligado para não atrapalhar o `app.css` e com as mesmas cores
+da marca configuradas em `tailwind.config` (`bege`, `vermelho`, `prata`, `tinta`).
+
+O painel `/admin` é a exceção: `body.is-admin` troca os tokens para **fundo preto e
+letras verdes** (o `is-admin` é ligado pelo roteador, em `JavaScript/navegador/app.js`).
 
 ### Espaçamento no computador (a tela "espaçada")
 Três pontos mandam no respiro da página:
@@ -286,7 +296,7 @@ Dois detalhes do modo nuvem:
 - 26 módulos com teoria, violão interativo, 4 exercícios e prova de 10 questões (260 questões).
 - Bloqueio progressivo validado no servidor; nenhuma resposta certa vai para o navegador.
 - Cadastro (nome, instrumento, igreja, e-mail, senha), login, logout e banco SQL.
-- CSS único em tons de verde, barra de progresso e imagens geradas para cada módulo.
+- CSS único em bege, vermelho e prata, barra de progresso e imagens geradas para cada módulo.
 - Revisão musical das 260 questões (9 corrigidas por erro ou ambiguidade).
 - Código do navegador separado em `lib/` e `views/`; servidor em `db/`, `lib/` e `curriculum/`.
 - Cache-busting automático (hash do conteúdo) no lugar de `?v=` manual.

@@ -18,6 +18,10 @@ function path() {
 function route() {
   const current = path();
 
+  // O painel (/admin) usa tema próprio: fundo preto com letras verdes.
+  // A classe no <body> troca os tokens de cor de todo o painel de uma vez.
+  document.body.classList.toggle('is-admin', current === 'admin');
+
   // O painel tem senha própria: abre sem (e independente de) login de aluno.
   if (current === 'admin') {
     renderAdmin();
