@@ -180,8 +180,17 @@ app.post('/api/auth/password', requireAuth, route(async (req, res) => {
 /* Conteúdo                                                            */
 /* ------------------------------------------------------------------ */
 
+// O health também denuncia configuração faltando: com `database: "local"` numa
+// hospedagem sem disco gravável, contas e progresso não funcionam.
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, modules: moduleIds().length, database: dbMode });
+  res.json({
+    ok: true,
+    modules: moduleIds().length,
+    database: dbMode,
+    ...(dbMode === 'local'
+      ? { warning: 'TURSO_DATABASE_URL ausente: usando arquivo local, que não persiste em hospedagem somente-leitura.' }
+      : {}),
+  });
 });
 
 app.get('/api/curriculum', requireAuth, (_req, res) => {
@@ -582,10 +591,29 @@ app.use((req, res) => {
   res.status(404).json({ error: 'not_found', message: 'Rota não encontrada.' });
 });
 
-// Tratador de erros: qualquer exceção (inclusive do banco) vira um JSON 500.
+// Erro de banco tem causa conhecida: o arquivo não abre porque o deploy está
+// sem as variáveis do Turso (e sem uma pasta data/ gravável). Um 500 genérico
+// escondia isso, então o 503 abaixo diz o que conferir.
+function isDatabaseOpenError(error) {
+  const text = `${error?.code ?? ''} ${error?.message ?? ''}`;
+  return /SQLITE_|unable to open database file|unable to open connection|ConnectionFailed|EROFS|ENOENT/i.test(text);
+}
+
+// Tratador de erros: qualquer exceção (inclusive do banco) vira um JSON.
 app.use((error, _req, res, _next) => {
   console.error('[erro]', error);
   if (res.headersSent) return;
+
+  if (isDatabaseOpenError(error)) {
+    return res.status(503).json({
+      error: 'database_unavailable',
+      message:
+        dbMode === 'local'
+          ? 'O banco não está configurado neste servidor: faltam TURSO_DATABASE_URL e TURSO_AUTH_TOKEN nas variáveis de ambiente do Netlify. Sem elas o site tenta um arquivo local, que não existe na hospedagem.'
+          : 'Não foi possível abrir o banco no Turso. Confira TURSO_DATABASE_URL e TURSO_AUTH_TOKEN.',
+    });
+  }
+
   res.status(500).json({ error: 'server_error', message: 'Algo falhou no servidor. Tente de novo.' });
 });
 
